@@ -24,9 +24,10 @@ will gain one on the server through other paths before their configuration catch
   storage.
 - `Read` refreshes the block only when the state already holds one. Refreshing an undeclared
   block would show a diff that no apply can clear, because the provider never sends it.
-- `trigger` and `ports` follow the same rules. `ports = []` declares that the slice produces
-  none; the server reads that back as unset, so `Read` turns an unset `ports` back into an
-  empty list once ports are declared.
+- `trigger` and `ports` follow the same rules. `ports` is a set, because the server stores
+  ports sorted by ref. `ports = []` declares that the slice produces none; the server reads
+  that back as unset, so `Read` turns an unset `ports` back into an empty set once ports are
+  declared.
 
 # Consequences
 
