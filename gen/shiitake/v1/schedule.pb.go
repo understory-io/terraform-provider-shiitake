@@ -9,6 +9,7 @@ package shiitakev1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -25,16 +26,19 @@ const (
 // one-shot (run on demand); non-empty is a cron expression. `arch` is
 // "x86_64" or "arm64" (Graviton, DATA-324).
 type SliceSpec struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`   // owning workspace, e.g. "canopy-models"
-	Domain        string                 `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty"`     // data-mesh domain, e.g. "payments"
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`         // unique slice id, e.g. "receipts-batch"
-	Image         string                 `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`       // ghcr.io/understory-io/...
-	Schedule      string                 `protobuf:"bytes,5,opt,name=schedule,proto3" json:"schedule,omitempty"` // cron expr; empty => one-shot
-	Cpu           string                 `protobuf:"bytes,6,opt,name=cpu,proto3" json:"cpu,omitempty"`           // Fargate units, e.g. "256"
-	Mem           string                 `protobuf:"bytes,7,opt,name=mem,proto3" json:"mem,omitempty"`           // MiB, e.g. "512"
-	Arch          string                 `protobuf:"bytes,8,opt,name=arch,proto3" json:"arch,omitempty"`         // "x86_64" | "arm64"
-	Env           map[string]string      `protobuf:"bytes,9,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Project  string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`   // owning workspace, e.g. "canopy-models"
+	Domain   string                 `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty"`     // data-mesh domain, e.g. "payments"
+	Name     string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`         // unique slice id, e.g. "receipts-batch"
+	Image    string                 `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`       // ghcr.io/understory-io/...
+	Schedule string                 `protobuf:"bytes,5,opt,name=schedule,proto3" json:"schedule,omitempty"` // cron expr; empty => one-shot
+	Cpu      string                 `protobuf:"bytes,6,opt,name=cpu,proto3" json:"cpu,omitempty"`           // Fargate units, e.g. "256"
+	Mem      string                 `protobuf:"bytes,7,opt,name=mem,proto3" json:"mem,omitempty"`           // MiB, e.g. "512"
+	Arch     string                 `protobuf:"bytes,8,opt,name=arch,proto3" json:"arch,omitempty"`         // "x86_64" | "arm64"
+	Env      map[string]string      `protobuf:"bytes,9,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The ClickHouse the server provisions for this slice. Unset on
+	// registration leaves what the server already holds; it is not a removal.
+	Clickhouse    *ClickHouseProvision `protobuf:"bytes,10,opt,name=clickhouse,proto3" json:"clickhouse,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,6 +136,82 @@ func (x *SliceSpec) GetEnv() map[string]string {
 	return nil
 }
 
+func (x *SliceSpec) GetClickhouse() *ClickHouseProvision {
+	if x != nil {
+		return x.Clickhouse
+	}
+	return nil
+}
+
+// Names exactly as `shiitake generate` renders them; the server never re-derives them.
+type ClickHouseProvision struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	User            string                 `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	Databases       []string               `protobuf:"bytes,2,rep,name=databases,proto3" json:"databases,omitempty"`
+	Reads           []string               `protobuf:"bytes,3,rep,name=reads,proto3" json:"reads,omitempty"` // the manifest's `reads_from`
+	PublicDatabases []string               `protobuf:"bytes,4,rep,name=public_databases,json=publicDatabases,proto3" json:"public_databases,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ClickHouseProvision) Reset() {
+	*x = ClickHouseProvision{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClickHouseProvision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClickHouseProvision) ProtoMessage() {}
+
+func (x *ClickHouseProvision) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClickHouseProvision.ProtoReflect.Descriptor instead.
+func (*ClickHouseProvision) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ClickHouseProvision) GetUser() string {
+	if x != nil {
+		return x.User
+	}
+	return ""
+}
+
+func (x *ClickHouseProvision) GetDatabases() []string {
+	if x != nil {
+		return x.Databases
+	}
+	return nil
+}
+
+func (x *ClickHouseProvision) GetReads() []string {
+	if x != nil {
+		return x.Reads
+	}
+	return nil
+}
+
+func (x *ClickHouseProvision) GetPublicDatabases() []string {
+	if x != nil {
+		return x.PublicDatabases
+	}
+	return nil
+}
+
 // Folded registry state for a slice.
 type SliceState struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -144,7 +224,7 @@ type SliceState struct {
 
 func (x *SliceState) Reset() {
 	*x = SliceState{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[1]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -156,7 +236,7 @@ func (x *SliceState) String() string {
 func (*SliceState) ProtoMessage() {}
 
 func (x *SliceState) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[1]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -169,7 +249,7 @@ func (x *SliceState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SliceState.ProtoReflect.Descriptor instead.
 func (*SliceState) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{1}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SliceState) GetSpec() *SliceSpec {
@@ -202,7 +282,7 @@ type RegisterSliceRequest struct {
 
 func (x *RegisterSliceRequest) Reset() {
 	*x = RegisterSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -214,7 +294,7 @@ func (x *RegisterSliceRequest) String() string {
 func (*RegisterSliceRequest) ProtoMessage() {}
 
 func (x *RegisterSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -227,7 +307,7 @@ func (x *RegisterSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterSliceRequest.ProtoReflect.Descriptor instead.
 func (*RegisterSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{2}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RegisterSliceRequest) GetSpec() *SliceSpec {
@@ -246,7 +326,7 @@ type RegisterSliceResponse struct {
 
 func (x *RegisterSliceResponse) Reset() {
 	*x = RegisterSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -258,7 +338,7 @@ func (x *RegisterSliceResponse) String() string {
 func (*RegisterSliceResponse) ProtoMessage() {}
 
 func (x *RegisterSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +351,7 @@ func (x *RegisterSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterSliceResponse.ProtoReflect.Descriptor instead.
 func (*RegisterSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{3}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RegisterSliceResponse) GetName() string {
@@ -290,7 +370,7 @@ type GetSliceRequest struct {
 
 func (x *GetSliceRequest) Reset() {
 	*x = GetSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -302,7 +382,7 @@ func (x *GetSliceRequest) String() string {
 func (*GetSliceRequest) ProtoMessage() {}
 
 func (x *GetSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -315,7 +395,7 @@ func (x *GetSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSliceRequest.ProtoReflect.Descriptor instead.
 func (*GetSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{4}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetSliceRequest) GetName() string {
@@ -335,7 +415,7 @@ type GetSliceResponse struct {
 
 func (x *GetSliceResponse) Reset() {
 	*x = GetSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -347,7 +427,7 @@ func (x *GetSliceResponse) String() string {
 func (*GetSliceResponse) ProtoMessage() {}
 
 func (x *GetSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -360,7 +440,7 @@ func (x *GetSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSliceResponse.ProtoReflect.Descriptor instead.
 func (*GetSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{5}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetSliceResponse) GetFound() bool {
@@ -385,7 +465,7 @@ type ListSlicesRequest struct {
 
 func (x *ListSlicesRequest) Reset() {
 	*x = ListSlicesRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -397,7 +477,7 @@ func (x *ListSlicesRequest) String() string {
 func (*ListSlicesRequest) ProtoMessage() {}
 
 func (x *ListSlicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -410,7 +490,7 @@ func (x *ListSlicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSlicesRequest.ProtoReflect.Descriptor instead.
 func (*ListSlicesRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{6}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{7}
 }
 
 type ListSlicesResponse struct {
@@ -422,7 +502,7 @@ type ListSlicesResponse struct {
 
 func (x *ListSlicesResponse) Reset() {
 	*x = ListSlicesResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -434,7 +514,7 @@ func (x *ListSlicesResponse) String() string {
 func (*ListSlicesResponse) ProtoMessage() {}
 
 func (x *ListSlicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -447,7 +527,7 @@ func (x *ListSlicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSlicesResponse.ProtoReflect.Descriptor instead.
 func (*ListSlicesResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{7}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListSlicesResponse) GetSlices() []*SliceState {
@@ -467,7 +547,7 @@ type DisableSliceRequest struct {
 
 func (x *DisableSliceRequest) Reset() {
 	*x = DisableSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -479,7 +559,7 @@ func (x *DisableSliceRequest) String() string {
 func (*DisableSliceRequest) ProtoMessage() {}
 
 func (x *DisableSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -492,7 +572,7 @@ func (x *DisableSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableSliceRequest.ProtoReflect.Descriptor instead.
 func (*DisableSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{8}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DisableSliceRequest) GetName() string {
@@ -510,7 +590,7 @@ type DisableSliceResponse struct {
 
 func (x *DisableSliceResponse) Reset() {
 	*x = DisableSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -522,7 +602,7 @@ func (x *DisableSliceResponse) String() string {
 func (*DisableSliceResponse) ProtoMessage() {}
 
 func (x *DisableSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -535,7 +615,7 @@ func (x *DisableSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableSliceResponse.ProtoReflect.Descriptor instead.
 func (*DisableSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{9}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{10}
 }
 
 // Retire a slice that's gone from its workspace (stops scheduling + marks
@@ -549,7 +629,7 @@ type PruneSliceRequest struct {
 
 func (x *PruneSliceRequest) Reset() {
 	*x = PruneSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -561,7 +641,7 @@ func (x *PruneSliceRequest) String() string {
 func (*PruneSliceRequest) ProtoMessage() {}
 
 func (x *PruneSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -574,7 +654,7 @@ func (x *PruneSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneSliceRequest.ProtoReflect.Descriptor instead.
 func (*PruneSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{10}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PruneSliceRequest) GetName() string {
@@ -592,7 +672,7 @@ type PruneSliceResponse struct {
 
 func (x *PruneSliceResponse) Reset() {
 	*x = PruneSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -604,7 +684,7 @@ func (x *PruneSliceResponse) String() string {
 func (*PruneSliceResponse) ProtoMessage() {}
 
 func (x *PruneSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -617,7 +697,7 @@ func (x *PruneSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneSliceResponse.ProtoReflect.Descriptor instead.
 func (*PruneSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{11}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{12}
 }
 
 // Declarative reconcile for one project/workspace: upsert every slice in
@@ -634,7 +714,7 @@ type SyncWorkspaceRequest struct {
 
 func (x *SyncWorkspaceRequest) Reset() {
 	*x = SyncWorkspaceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -646,7 +726,7 @@ func (x *SyncWorkspaceRequest) String() string {
 func (*SyncWorkspaceRequest) ProtoMessage() {}
 
 func (x *SyncWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -659,7 +739,7 @@ func (x *SyncWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*SyncWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{12}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SyncWorkspaceRequest) GetProject() string {
@@ -687,7 +767,7 @@ type SyncWorkspaceResponse struct {
 
 func (x *SyncWorkspaceResponse) Reset() {
 	*x = SyncWorkspaceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -699,7 +779,7 @@ func (x *SyncWorkspaceResponse) String() string {
 func (*SyncWorkspaceResponse) ProtoMessage() {}
 
 func (x *SyncWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -712,7 +792,7 @@ func (x *SyncWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*SyncWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{13}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SyncWorkspaceResponse) GetRegistered() []string {
@@ -736,11 +816,1679 @@ func (x *SyncWorkspaceResponse) GetPruned() []string {
 	return nil
 }
 
+// Launch a registered slice NOW, out of band from its schedule.
+//
+// Until this existed nothing could: a cron slice ran on its tick, a one-shot
+// ran on deploy-apply and only when its (name, image) pair had not already
+// been applied. A slice whose INPUTS had changed — a repaired upstream
+// relation, a corrected credential — could not be re-run without pushing a new
+// image purely to change that key.
+//
+// Idempotent in the sense that matters operationally: asking twice while a run
+// is in flight returns `already_running` rather than starting a second one.
+type TriggerSliceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Narrow this run's `sqlmesh plan` to a restatement of these models.
+	//
+	// The repair for a slice whose sqlmesh interval state has gone stale: the
+	// generated plan task is a fixed `plan prod --auto-apply --no-prompts`, so
+	// once the recorded intervals cannot produce a forward window the slice fails
+	// every run and has no way to ask for the restatement that would clear it.
+	//
+	// A BOUNDED verb, deliberately, and not an arbitrary argv. The server
+	// validates each name and constructs the command itself. Letting a caller
+	// pass free-form arguments to a production container would be a remote
+	// code-execution surface, which is the same reason the launcher carries an
+	// image allowlist.
+	RestateModels []string `protobuf:"bytes,2,rep,name=restate_models,json=restateModels,proto3" json:"restate_models,omitempty"`
+	// Plan window, as sqlmesh date expressions (`2026-08-17`, `now`).
+	//
+	// The OTHER repair, and not interchangeable with restate_models: a
+	// restatement rebuilds what prod already has, using the audits and the model
+	// definition already in state. A window is what lets a MODIFIED model be
+	// planned at all when the recorded intervals can no longer produce a forward
+	// one — the failure reading `Start date / time (2026-09-03) can't be greater
+	// than end date / time (2026-08-18)`, where that end is the only interval in
+	// state.
+	//
+	// Reaching for the wrong one costs a production run: a restatement of a
+	// stale snapshot re-runs the OLD audits against the OLD physical table and
+	// never applies the new definition.
+	//
+	// NOTE for anyone editing comments in this file: they are emitted as
+	// rustdoc on the generated structs, so an indented block becomes a Rust
+	// code block and `cargo test` tries to COMPILE it as a doctest. That is how
+	// this comment first broke CI. Keep examples inline in backticks.
+	PlanStart     *string `protobuf:"bytes,3,opt,name=plan_start,json=planStart,proto3,oneof" json:"plan_start,omitempty"`
+	PlanEnd       *string `protobuf:"bytes,4,opt,name=plan_end,json=planEnd,proto3,oneof" json:"plan_end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TriggerSliceRequest) Reset() {
+	*x = TriggerSliceRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TriggerSliceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TriggerSliceRequest) ProtoMessage() {}
+
+func (x *TriggerSliceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TriggerSliceRequest.ProtoReflect.Descriptor instead.
+func (*TriggerSliceRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *TriggerSliceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TriggerSliceRequest) GetRestateModels() []string {
+	if x != nil {
+		return x.RestateModels
+	}
+	return nil
+}
+
+func (x *TriggerSliceRequest) GetPlanStart() string {
+	if x != nil && x.PlanStart != nil {
+		return *x.PlanStart
+	}
+	return ""
+}
+
+func (x *TriggerSliceRequest) GetPlanEnd() string {
+	if x != nil && x.PlanEnd != nil {
+		return *x.PlanEnd
+	}
+	return ""
+}
+
+type TriggerSliceResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// False when a launch was already under way or the previous run is still in
+	// flight. Not an error — "ask again" is the normal way to use this.
+	Launched bool `protobuf:"varint,1,opt,name=launched,proto3" json:"launched,omitempty"`
+	// Human-readable reason when `launched` is false.
+	Detail        string `protobuf:"bytes,2,opt,name=detail,proto3" json:"detail,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TriggerSliceResponse) Reset() {
+	*x = TriggerSliceResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TriggerSliceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TriggerSliceResponse) ProtoMessage() {}
+
+func (x *TriggerSliceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TriggerSliceResponse.ProtoReflect.Descriptor instead.
+func (*TriggerSliceResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *TriggerSliceResponse) GetLaunched() bool {
+	if x != nil {
+		return x.Launched
+	}
+	return false
+}
+
+func (x *TriggerSliceResponse) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
+// The version of a dataset, as on data/slice-datasets.
+type DatasetVersion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Generation    string                 `protobuf:"bytes,1,opt,name=generation,proto3" json:"generation,omitempty"`
+	Sequence      uint64                 `protobuf:"varint,2,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	ContentHash   string                 `protobuf:"bytes,3,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
+	Token         string                 `protobuf:"bytes,4,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DatasetVersion) Reset() {
+	*x = DatasetVersion{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DatasetVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DatasetVersion) ProtoMessage() {}
+
+func (x *DatasetVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DatasetVersion.ProtoReflect.Descriptor instead.
+func (*DatasetVersion) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *DatasetVersion) GetGeneration() string {
+	if x != nil {
+		return x.Generation
+	}
+	return ""
+}
+
+func (x *DatasetVersion) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *DatasetVersion) GetContentHash() string {
+	if x != nil {
+		return x.ContentHash
+	}
+	return ""
+}
+
+func (x *DatasetVersion) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type GetDatasetVersionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Dataset keys, e.g. `dataset://crm/hubspot`.
+	Keys          []string `protobuf:"bytes,1,rep,name=keys,proto3" json:"keys,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDatasetVersionsRequest) Reset() {
+	*x = GetDatasetVersionsRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDatasetVersionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDatasetVersionsRequest) ProtoMessage() {}
+
+func (x *GetDatasetVersionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDatasetVersionsRequest.ProtoReflect.Descriptor instead.
+func (*GetDatasetVersionsRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetDatasetVersionsRequest) GetKeys() []string {
+	if x != nil {
+		return x.Keys
+	}
+	return nil
+}
+
+type KnownDatasetVersion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Version       *DatasetVersion        `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	AsOf          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=as_of,json=asOf,proto3,oneof" json:"as_of,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KnownDatasetVersion) Reset() {
+	*x = KnownDatasetVersion{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KnownDatasetVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KnownDatasetVersion) ProtoMessage() {}
+
+func (x *KnownDatasetVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KnownDatasetVersion.ProtoReflect.Descriptor instead.
+func (*KnownDatasetVersion) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *KnownDatasetVersion) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *KnownDatasetVersion) GetVersion() *DatasetVersion {
+	if x != nil {
+		return x.Version
+	}
+	return nil
+}
+
+func (x *KnownDatasetVersion) GetAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AsOf
+	}
+	return nil
+}
+
+type GetDatasetVersionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only the keys shiitake has announced; an unknown key is left out.
+	Versions      []*KnownDatasetVersion `protobuf:"bytes,1,rep,name=versions,proto3" json:"versions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDatasetVersionsResponse) Reset() {
+	*x = GetDatasetVersionsResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDatasetVersionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDatasetVersionsResponse) ProtoMessage() {}
+
+func (x *GetDatasetVersionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDatasetVersionsResponse.ProtoReflect.Descriptor instead.
+func (*GetDatasetVersionsResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetDatasetVersionsResponse) GetVersions() []*KnownDatasetVersion {
+	if x != nil {
+		return x.Versions
+	}
+	return nil
+}
+
+// One input the run read. `version` is unset when nothing announces that
+// dataset yet.
+type RunInput struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Key     string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Version *DatasetVersion        `protobuf:"bytes,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
+	AsOf    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=as_of,json=asOf,proto3,oneof" json:"as_of,omitempty"`
+	// The slice reads it and records its version, but a change to it never
+	// makes the slice due (`not_triggered_by` in shiitake.yaml).
+	NoTrigger     bool `protobuf:"varint,4,opt,name=no_trigger,json=noTrigger,proto3" json:"no_trigger,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunInput) Reset() {
+	*x = RunInput{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunInput) ProtoMessage() {}
+
+func (x *RunInput) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunInput.ProtoReflect.Descriptor instead.
+func (*RunInput) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RunInput) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *RunInput) GetVersion() *DatasetVersion {
+	if x != nil {
+		return x.Version
+	}
+	return nil
+}
+
+func (x *RunInput) GetAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AsOf
+	}
+	return nil
+}
+
+func (x *RunInput) GetNoTrigger() bool {
+	if x != nil {
+		return x.NoTrigger
+	}
+	return false
+}
+
+// One provided port after the run.
+type RunOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// `dataset://<domain>/<name>`.
+	Key    string `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Domain string `protobuf:"bytes,2,opt,name=domain,proto3" json:"domain,omitempty"`
+	Name   string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// The fungus port kind: dataset or bi.
+	Kind string `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The port's major version, e.g. `v0`.
+	Generation string `protobuf:"bytes,5,opt,name=generation,proto3" json:"generation,omitempty"`
+	// A digest over the port's content; equal content gives an equal hash.
+	ContentHash string `protobuf:"bytes,6,opt,name=content_hash,json=contentHash,proto3" json:"content_hash,omitempty"`
+	Rows        *int64 `protobuf:"varint,7,opt,name=rows,proto3,oneof" json:"rows,omitempty"`
+	// The port's ClickHouse database, `<domain>__<name>`: what was hashed, and
+	// what shiitake-server hashes for a `runtime: views` slice.
+	Database string `protobuf:"bytes,8,opt,name=database,proto3" json:"database,omitempty"`
+	// The databases the slice reads (its ClickHouse provision's `databases` and
+	// `reads_from`): the only ones its over-budget views are fingerprinted in.
+	Reads []string `protobuf:"bytes,9,rep,name=reads,proto3" json:"reads,omitempty"`
+	// The DIGEST_VERSION `content_hash` was computed under; empty from older
+	// shiitakes. A views slice is hashed in process only when it is the server's.
+	DigestVersion string `protobuf:"bytes,10,opt,name=digest_version,json=digestVersion,proto3" json:"digest_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunOutput) Reset() {
+	*x = RunOutput{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunOutput) ProtoMessage() {}
+
+func (x *RunOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunOutput.ProtoReflect.Descriptor instead.
+func (*RunOutput) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *RunOutput) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *RunOutput) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *RunOutput) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *RunOutput) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *RunOutput) GetGeneration() string {
+	if x != nil {
+		return x.Generation
+	}
+	return ""
+}
+
+func (x *RunOutput) GetContentHash() string {
+	if x != nil {
+		return x.ContentHash
+	}
+	return ""
+}
+
+func (x *RunOutput) GetRows() int64 {
+	if x != nil && x.Rows != nil {
+		return *x.Rows
+	}
+	return 0
+}
+
+func (x *RunOutput) GetDatabase() string {
+	if x != nil {
+		return x.Database
+	}
+	return ""
+}
+
+func (x *RunOutput) GetReads() []string {
+	if x != nil {
+		return x.Reads
+	}
+	return nil
+}
+
+func (x *RunOutput) GetDigestVersion() string {
+	if x != nil {
+		return x.DigestVersion
+	}
+	return ""
+}
+
+type ReportRunDatasetsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Slice string                 `protobuf:"bytes,1,opt,name=slice,proto3" json:"slice,omitempty"`
+	// The ECS task the run is, when it knows. Must match the in-flight run's.
+	TaskArn string       `protobuf:"bytes,2,opt,name=task_arn,json=taskArn,proto3" json:"task_arn,omitempty"`
+	Inputs  []*RunInput  `protobuf:"bytes,3,rep,name=inputs,proto3" json:"inputs,omitempty"`
+	Outputs []*RunOutput `protobuf:"bytes,4,rep,name=outputs,proto3" json:"outputs,omitempty"`
+	// `on_change` when the slice's shiitake.yaml says `trigger: on_change`:
+	// the evaluator then runs it when an input moves. Empty otherwise.
+	Trigger string `protobuf:"bytes,5,opt,name=trigger,proto3" json:"trigger,omitempty"`
+	// `views` when the slice's shiitake.yaml says `runtime: views`: every
+	// model is a view, so when an input moves shiitake-server hashes the
+	// ports itself instead of launching a run. Empty otherwise.
+	Runtime string `protobuf:"bytes,6,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	// The image the run ran, when it knows: a `runtime: views` slice is hashed
+	// in process only while this is the slice's registered image.
+	Image         string `protobuf:"bytes,7,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportRunDatasetsRequest) Reset() {
+	*x = ReportRunDatasetsRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportRunDatasetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportRunDatasetsRequest) ProtoMessage() {}
+
+func (x *ReportRunDatasetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportRunDatasetsRequest.ProtoReflect.Descriptor instead.
+func (*ReportRunDatasetsRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ReportRunDatasetsRequest) GetSlice() string {
+	if x != nil {
+		return x.Slice
+	}
+	return ""
+}
+
+func (x *ReportRunDatasetsRequest) GetTaskArn() string {
+	if x != nil {
+		return x.TaskArn
+	}
+	return ""
+}
+
+func (x *ReportRunDatasetsRequest) GetInputs() []*RunInput {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+func (x *ReportRunDatasetsRequest) GetOutputs() []*RunOutput {
+	if x != nil {
+		return x.Outputs
+	}
+	return nil
+}
+
+func (x *ReportRunDatasetsRequest) GetTrigger() string {
+	if x != nil {
+		return x.Trigger
+	}
+	return ""
+}
+
+func (x *ReportRunDatasetsRequest) GetRuntime() string {
+	if x != nil {
+		return x.Runtime
+	}
+	return ""
+}
+
+func (x *ReportRunDatasetsRequest) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+type ReportRunDatasetsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The run the report was recorded against.
+	RunNumber     int64 `protobuf:"varint,1,opt,name=run_number,json=runNumber,proto3" json:"run_number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportRunDatasetsResponse) Reset() {
+	*x = ReportRunDatasetsResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportRunDatasetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportRunDatasetsResponse) ProtoMessage() {}
+
+func (x *ReportRunDatasetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportRunDatasetsResponse.ProtoReflect.Descriptor instead.
+func (*ReportRunDatasetsResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ReportRunDatasetsResponse) GetRunNumber() int64 {
+	if x != nil {
+		return x.RunNumber
+	}
+	return 0
+}
+
+type ListEvaluationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One slice; empty for every slice.
+	Slice string `protobuf:"bytes,1,opt,name=slice,proto3" json:"slice,omitempty"`
+	// At most this many records; 0 means 50.
+	Limit         uint32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEvaluationsRequest) Reset() {
+	*x = ListEvaluationsRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEvaluationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEvaluationsRequest) ProtoMessage() {}
+
+func (x *ListEvaluationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEvaluationsRequest.ProtoReflect.Descriptor instead.
+func (*ListEvaluationsRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListEvaluationsRequest) GetSlice() string {
+	if x != nil {
+		return x.Slice
+	}
+	return ""
+}
+
+func (x *ListEvaluationsRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// How one input compared with the slice's last handled run.
+type EvaluatedInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// new, rebuilt, advanced, same, stale, missing or unversioned.
+	Change  string          `protobuf:"bytes,2,opt,name=change,proto3" json:"change,omitempty"`
+	Handled *DatasetVersion `protobuf:"bytes,3,opt,name=handled,proto3" json:"handled,omitempty"`
+	Current *DatasetVersion `protobuf:"bytes,4,opt,name=current,proto3" json:"current,omitempty"`
+	// When the current version's data is as of, if its producer stamped it.
+	AsOf *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=as_of,json=asOf,proto3" json:"as_of,omitempty"`
+	// The input is read but never makes the slice due.
+	NoTrigger     bool `protobuf:"varint,6,opt,name=no_trigger,json=noTrigger,proto3" json:"no_trigger,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvaluatedInput) Reset() {
+	*x = EvaluatedInput{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvaluatedInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvaluatedInput) ProtoMessage() {}
+
+func (x *EvaluatedInput) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvaluatedInput.ProtoReflect.Descriptor instead.
+func (*EvaluatedInput) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *EvaluatedInput) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *EvaluatedInput) GetChange() string {
+	if x != nil {
+		return x.Change
+	}
+	return ""
+}
+
+func (x *EvaluatedInput) GetHandled() *DatasetVersion {
+	if x != nil {
+		return x.Handled
+	}
+	return nil
+}
+
+func (x *EvaluatedInput) GetCurrent() *DatasetVersion {
+	if x != nil {
+		return x.Current
+	}
+	return nil
+}
+
+func (x *EvaluatedInput) GetAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AsOf
+	}
+	return nil
+}
+
+func (x *EvaluatedInput) GetNoTrigger() bool {
+	if x != nil {
+		return x.NoTrigger
+	}
+	return false
+}
+
+type Evaluation struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Slice       string                 `protobuf:"bytes,2,opt,name=slice,proto3" json:"slice,omitempty"`
+	EvaluatedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=evaluated_at,json=evaluatedAt,proto3" json:"evaluated_at,omitempty"`
+	// Identical consecutive wait or skip records are counted, not repeated.
+	LastEvaluatedAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_evaluated_at,json=lastEvaluatedAt,proto3" json:"last_evaluated_at,omitempty"`
+	Repeats         int32                  `protobuf:"varint,5,opt,name=repeats,proto3" json:"repeats,omitempty"`
+	// run, wait or skip.
+	Decision string `protobuf:"bytes,6,opt,name=decision,proto3" json:"decision,omitempty"`
+	Reason   string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
+	// startup, event or fallback.
+	Cause         string            `protobuf:"bytes,8,opt,name=cause,proto3" json:"cause,omitempty"`
+	Inputs        []*EvaluatedInput `protobuf:"bytes,9,rep,name=inputs,proto3" json:"inputs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Evaluation) Reset() {
+	*x = Evaluation{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Evaluation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Evaluation) ProtoMessage() {}
+
+func (x *Evaluation) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Evaluation.ProtoReflect.Descriptor instead.
+func (*Evaluation) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *Evaluation) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Evaluation) GetSlice() string {
+	if x != nil {
+		return x.Slice
+	}
+	return ""
+}
+
+func (x *Evaluation) GetEvaluatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EvaluatedAt
+	}
+	return nil
+}
+
+func (x *Evaluation) GetLastEvaluatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastEvaluatedAt
+	}
+	return nil
+}
+
+func (x *Evaluation) GetRepeats() int32 {
+	if x != nil {
+		return x.Repeats
+	}
+	return 0
+}
+
+func (x *Evaluation) GetDecision() string {
+	if x != nil {
+		return x.Decision
+	}
+	return ""
+}
+
+func (x *Evaluation) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *Evaluation) GetCause() string {
+	if x != nil {
+		return x.Cause
+	}
+	return ""
+}
+
+func (x *Evaluation) GetInputs() []*EvaluatedInput {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+type ListEvaluationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Evaluations   []*Evaluation          `protobuf:"bytes,1,rep,name=evaluations,proto3" json:"evaluations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEvaluationsResponse) Reset() {
+	*x = ListEvaluationsResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEvaluationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEvaluationsResponse) ProtoMessage() {}
+
+func (x *ListEvaluationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEvaluationsResponse.ProtoReflect.Descriptor instead.
+func (*ListEvaluationsResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ListEvaluationsResponse) GetEvaluations() []*Evaluation {
+	if x != nil {
+		return x.Evaluations
+	}
+	return nil
+}
+
+type RepublishEventsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// False rehearses: count the rows a republish would send and change nothing.
+	Confirm       bool `protobuf:"varint,1,opt,name=confirm,proto3" json:"confirm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RepublishEventsRequest) Reset() {
+	*x = RepublishEventsRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepublishEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepublishEventsRequest) ProtoMessage() {}
+
+func (x *RepublishEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RepublishEventsRequest.ProtoReflect.Descriptor instead.
+func (*RepublishEventsRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *RepublishEventsRequest) GetConfirm() bool {
+	if x != nil {
+		return x.Confirm
+	}
+	return false
+}
+
+type RepublishEventsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Rows sent again (confirm) or that would be (rehearsal).
+	Rows          uint64 `protobuf:"varint,1,opt,name=rows,proto3" json:"rows,omitempty"`
+	Confirmed     bool   `protobuf:"varint,2,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
+	Topic         string `protobuf:"bytes,3,opt,name=topic,proto3" json:"topic,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RepublishEventsResponse) Reset() {
+	*x = RepublishEventsResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepublishEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepublishEventsResponse) ProtoMessage() {}
+
+func (x *RepublishEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RepublishEventsResponse.ProtoReflect.Descriptor instead.
+func (*RepublishEventsResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *RepublishEventsResponse) GetRows() uint64 {
+	if x != nil {
+		return x.Rows
+	}
+	return 0
+}
+
+func (x *RepublishEventsResponse) GetConfirmed() bool {
+	if x != nil {
+		return x.Confirmed
+	}
+	return false
+}
+
+func (x *RepublishEventsResponse) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+// Name the failed rows by exactly one of `seqs`, `from_seq` with `to_seq`,
+// or `all_failed`. Only rows in state `failed` ever match.
+type RedriveEventsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Seqs      []int64                `protobuf:"varint,1,rep,packed,name=seqs,proto3" json:"seqs,omitempty"`
+	FromSeq   *int64                 `protobuf:"varint,2,opt,name=from_seq,json=fromSeq,proto3,oneof" json:"from_seq,omitempty"`
+	ToSeq     *int64                 `protobuf:"varint,3,opt,name=to_seq,json=toSeq,proto3,oneof" json:"to_seq,omitempty"`
+	AllFailed bool                   `protobuf:"varint,4,opt,name=all_failed,json=allFailed,proto3" json:"all_failed,omitempty"`
+	// Only this topic; empty matches every topic.
+	Topic string `protobuf:"bytes,5,opt,name=topic,proto3" json:"topic,omitempty"`
+	// Only this failure class as the relay stored it (`rejected`,
+	// `no_transport`, `transport`, ...); empty matches any.
+	Failure string `protobuf:"bytes,6,opt,name=failure,proto3" json:"failure,omitempty"`
+	// Required when `confirm` is set; recorded in the audit.
+	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
+	// False rehearses: list the rows and change nothing.
+	Confirm       bool `protobuf:"varint,8,opt,name=confirm,proto3" json:"confirm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RedriveEventsRequest) Reset() {
+	*x = RedriveEventsRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedriveEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedriveEventsRequest) ProtoMessage() {}
+
+func (x *RedriveEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedriveEventsRequest.ProtoReflect.Descriptor instead.
+func (*RedriveEventsRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *RedriveEventsRequest) GetSeqs() []int64 {
+	if x != nil {
+		return x.Seqs
+	}
+	return nil
+}
+
+func (x *RedriveEventsRequest) GetFromSeq() int64 {
+	if x != nil && x.FromSeq != nil {
+		return *x.FromSeq
+	}
+	return 0
+}
+
+func (x *RedriveEventsRequest) GetToSeq() int64 {
+	if x != nil && x.ToSeq != nil {
+		return *x.ToSeq
+	}
+	return 0
+}
+
+func (x *RedriveEventsRequest) GetAllFailed() bool {
+	if x != nil {
+		return x.AllFailed
+	}
+	return false
+}
+
+func (x *RedriveEventsRequest) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *RedriveEventsRequest) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
+}
+
+func (x *RedriveEventsRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *RedriveEventsRequest) GetConfirm() bool {
+	if x != nil {
+		return x.Confirm
+	}
+	return false
+}
+
+type RedriveEventsResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Rows    []*FailedEventRow      `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	Applied bool                   `protobuf:"varint,2,opt,name=applied,proto3" json:"applied,omitempty"`
+	// The ie_outbox_redrive row; unset on a rehearsal or when nothing matched.
+	AuditId       *int64 `protobuf:"varint,3,opt,name=audit_id,json=auditId,proto3,oneof" json:"audit_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RedriveEventsResponse) Reset() {
+	*x = RedriveEventsResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedriveEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedriveEventsResponse) ProtoMessage() {}
+
+func (x *RedriveEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedriveEventsResponse.ProtoReflect.Descriptor instead.
+func (*RedriveEventsResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *RedriveEventsResponse) GetRows() []*FailedEventRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *RedriveEventsResponse) GetApplied() bool {
+	if x != nil {
+		return x.Applied
+	}
+	return false
+}
+
+func (x *RedriveEventsResponse) GetAuditId() int64 {
+	if x != nil && x.AuditId != nil {
+		return *x.AuditId
+	}
+	return 0
+}
+
+type FailedEventRow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Seq           int64                  `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
+	Topic         string                 `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
+	EntityId      string                 `protobuf:"bytes,3,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	EventType     string                 `protobuf:"bytes,4,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
+	EventSequence int64                  `protobuf:"varint,5,opt,name=event_sequence,json=eventSequence,proto3" json:"event_sequence,omitempty"`
+	Failure       string                 `protobuf:"bytes,6,opt,name=failure,proto3" json:"failure,omitempty"`
+	FailedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=failed_at,json=failedAt,proto3,oneof" json:"failed_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FailedEventRow) Reset() {
+	*x = FailedEventRow{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FailedEventRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FailedEventRow) ProtoMessage() {}
+
+func (x *FailedEventRow) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FailedEventRow.ProtoReflect.Descriptor instead.
+func (*FailedEventRow) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *FailedEventRow) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *FailedEventRow) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *FailedEventRow) GetEntityId() string {
+	if x != nil {
+		return x.EntityId
+	}
+	return ""
+}
+
+func (x *FailedEventRow) GetEventType() string {
+	if x != nil {
+		return x.EventType
+	}
+	return ""
+}
+
+func (x *FailedEventRow) GetEventSequence() int64 {
+	if x != nil {
+		return x.EventSequence
+	}
+	return 0
+}
+
+func (x *FailedEventRow) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
+}
+
+func (x *FailedEventRow) GetFailedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FailedAt
+	}
+	return nil
+}
+
+type SnapshotSlicesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotSlicesRequest) Reset() {
+	*x = SnapshotSlicesRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotSlicesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotSlicesRequest) ProtoMessage() {}
+
+func (x *SnapshotSlicesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotSlicesRequest.ProtoReflect.Descriptor instead.
+func (*SnapshotSlicesRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{34}
+}
+
+type SnapshotSlicesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slices        uint64                 `protobuf:"varint,1,opt,name=slices,proto3" json:"slices,omitempty"`
+	Topic         string                 `protobuf:"bytes,2,opt,name=topic,proto3" json:"topic,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotSlicesResponse) Reset() {
+	*x = SnapshotSlicesResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotSlicesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotSlicesResponse) ProtoMessage() {}
+
+func (x *SnapshotSlicesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotSlicesResponse.ProtoReflect.Descriptor instead.
+func (*SnapshotSlicesResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *SnapshotSlicesResponse) GetSlices() uint64 {
+	if x != nil {
+		return x.Slices
+	}
+	return 0
+}
+
+func (x *SnapshotSlicesResponse) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+type ListSliceRunsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// At most this many runs, newest first. 0 means 20; capped at 200.
+	Limit         int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSliceRunsRequest) Reset() {
+	*x = ListSliceRunsRequest{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSliceRunsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSliceRunsRequest) ProtoMessage() {}
+
+func (x *ListSliceRunsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSliceRunsRequest.ProtoReflect.Descriptor instead.
+func (*ListSliceRunsRequest) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ListSliceRunsRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ListSliceRunsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type SliceRunRecord struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1 for the slice's first run.
+	Number int64 `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	// requested | running | succeeded | failed | timed_out
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	RequestedAt   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
+	LaunchedAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=launched_at,json=launchedAt,proto3,oneof" json:"launched_at,omitempty"`
+	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=finished_at,json=finishedAt,proto3,oneof" json:"finished_at,omitempty"`
+	TaskArn       string                 `protobuf:"bytes,6,opt,name=task_arn,json=taskArn,proto3" json:"task_arn,omitempty"`
+	FailureReason string                 `protobuf:"bytes,7,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SliceRunRecord) Reset() {
+	*x = SliceRunRecord{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SliceRunRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SliceRunRecord) ProtoMessage() {}
+
+func (x *SliceRunRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SliceRunRecord.ProtoReflect.Descriptor instead.
+func (*SliceRunRecord) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *SliceRunRecord) GetNumber() int64 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *SliceRunRecord) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SliceRunRecord) GetRequestedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RequestedAt
+	}
+	return nil
+}
+
+func (x *SliceRunRecord) GetLaunchedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LaunchedAt
+	}
+	return nil
+}
+
+func (x *SliceRunRecord) GetFinishedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return nil
+}
+
+func (x *SliceRunRecord) GetTaskArn() string {
+	if x != nil {
+		return x.TaskArn
+	}
+	return ""
+}
+
+func (x *SliceRunRecord) GetFailureReason() string {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ""
+}
+
+type ListSliceRunsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Runs          []*SliceRunRecord      `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSliceRunsResponse) Reset() {
+	*x = ListSliceRunsResponse{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSliceRunsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSliceRunsResponse) ProtoMessage() {}
+
+func (x *ListSliceRunsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSliceRunsResponse.ProtoReflect.Descriptor instead.
+func (*ListSliceRunsResponse) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListSliceRunsResponse) GetRuns() []*SliceRunRecord {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
 var File_shiitake_v1_schedule_proto protoreflect.FileDescriptor
 
 const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"\n" +
-	"\x1ashiitake/v1/schedule.proto\x12\vshiitake.v1\"\xa6\x02\n" +
+	"\x1ashiitake/v1/schedule.proto\x12\vshiitake.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe8\x02\n" +
 	"\tSliceSpec\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x12\n" +
@@ -750,10 +2498,19 @@ const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"\x03cpu\x18\x06 \x01(\tR\x03cpu\x12\x10\n" +
 	"\x03mem\x18\a \x01(\tR\x03mem\x12\x12\n" +
 	"\x04arch\x18\b \x01(\tR\x04arch\x121\n" +
-	"\x03env\x18\t \x03(\v2\x1f.shiitake.v1.SliceSpec.EnvEntryR\x03env\x1a6\n" +
+	"\x03env\x18\t \x03(\v2\x1f.shiitake.v1.SliceSpec.EnvEntryR\x03env\x12@\n" +
+	"\n" +
+	"clickhouse\x18\n" +
+	" \x01(\v2 .shiitake.v1.ClickHouseProvisionR\n" +
+	"clickhouse\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"j\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x88\x01\n" +
+	"\x13ClickHouseProvision\x12\x12\n" +
+	"\x04user\x18\x01 \x01(\tR\x04user\x12\x1c\n" +
+	"\tdatabases\x18\x02 \x03(\tR\tdatabases\x12\x14\n" +
+	"\x05reads\x18\x03 \x03(\tR\x05reads\x12)\n" +
+	"\x10public_databases\x18\x04 \x03(\tR\x0fpublicDatabases\"j\n" +
 	"\n" +
 	"SliceState\x12*\n" +
 	"\x04spec\x18\x01 \x01(\v2\x16.shiitake.v1.SliceSpecR\x04spec\x12\x18\n" +
@@ -785,7 +2542,148 @@ const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"registered\x18\x01 \x03(\tR\n" +
 	"registered\x12\x18\n" +
 	"\aupdated\x18\x02 \x03(\tR\aupdated\x12\x16\n" +
-	"\x06pruned\x18\x03 \x03(\tR\x06pruned2\xfd\x03\n" +
+	"\x06pruned\x18\x03 \x03(\tR\x06pruned\"\xb0\x01\n" +
+	"\x13TriggerSliceRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12%\n" +
+	"\x0erestate_models\x18\x02 \x03(\tR\rrestateModels\x12\"\n" +
+	"\n" +
+	"plan_start\x18\x03 \x01(\tH\x00R\tplanStart\x88\x01\x01\x12\x1e\n" +
+	"\bplan_end\x18\x04 \x01(\tH\x01R\aplanEnd\x88\x01\x01B\r\n" +
+	"\v_plan_startB\v\n" +
+	"\t_plan_end\"J\n" +
+	"\x14TriggerSliceResponse\x12\x1a\n" +
+	"\blaunched\x18\x01 \x01(\bR\blaunched\x12\x16\n" +
+	"\x06detail\x18\x02 \x01(\tR\x06detail\"\x85\x01\n" +
+	"\x0eDatasetVersion\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x01 \x01(\tR\n" +
+	"generation\x12\x1a\n" +
+	"\bsequence\x18\x02 \x01(\x04R\bsequence\x12!\n" +
+	"\fcontent_hash\x18\x03 \x01(\tR\vcontentHash\x12\x14\n" +
+	"\x05token\x18\x04 \x01(\tR\x05token\"/\n" +
+	"\x19GetDatasetVersionsRequest\x12\x12\n" +
+	"\x04keys\x18\x01 \x03(\tR\x04keys\"\x9e\x01\n" +
+	"\x13KnownDatasetVersion\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x125\n" +
+	"\aversion\x18\x02 \x01(\v2\x1b.shiitake.v1.DatasetVersionR\aversion\x124\n" +
+	"\x05as_of\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\x04asOf\x88\x01\x01B\b\n" +
+	"\x06_as_of\"Z\n" +
+	"\x1aGetDatasetVersionsResponse\x12<\n" +
+	"\bversions\x18\x01 \x03(\v2 .shiitake.v1.KnownDatasetVersionR\bversions\"\xc3\x01\n" +
+	"\bRunInput\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12:\n" +
+	"\aversion\x18\x02 \x01(\v2\x1b.shiitake.v1.DatasetVersionH\x00R\aversion\x88\x01\x01\x124\n" +
+	"\x05as_of\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampH\x01R\x04asOf\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"no_trigger\x18\x04 \x01(\bR\tnoTriggerB\n" +
+	"\n" +
+	"\b_versionB\b\n" +
+	"\x06_as_of\"\x9b\x02\n" +
+	"\tRunOutput\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x16\n" +
+	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x05 \x01(\tR\n" +
+	"generation\x12!\n" +
+	"\fcontent_hash\x18\x06 \x01(\tR\vcontentHash\x12\x17\n" +
+	"\x04rows\x18\a \x01(\x03H\x00R\x04rows\x88\x01\x01\x12\x1a\n" +
+	"\bdatabase\x18\b \x01(\tR\bdatabase\x12\x14\n" +
+	"\x05reads\x18\t \x03(\tR\x05reads\x12%\n" +
+	"\x0edigest_version\x18\n" +
+	" \x01(\tR\rdigestVersionB\a\n" +
+	"\x05_rows\"\xf6\x01\n" +
+	"\x18ReportRunDatasetsRequest\x12\x14\n" +
+	"\x05slice\x18\x01 \x01(\tR\x05slice\x12\x19\n" +
+	"\btask_arn\x18\x02 \x01(\tR\ataskArn\x12-\n" +
+	"\x06inputs\x18\x03 \x03(\v2\x15.shiitake.v1.RunInputR\x06inputs\x120\n" +
+	"\aoutputs\x18\x04 \x03(\v2\x16.shiitake.v1.RunOutputR\aoutputs\x12\x18\n" +
+	"\atrigger\x18\x05 \x01(\tR\atrigger\x12\x18\n" +
+	"\aruntime\x18\x06 \x01(\tR\aruntime\x12\x14\n" +
+	"\x05image\x18\a \x01(\tR\x05image\":\n" +
+	"\x19ReportRunDatasetsResponse\x12\x1d\n" +
+	"\n" +
+	"run_number\x18\x01 \x01(\x03R\trunNumber\"D\n" +
+	"\x16ListEvaluationsRequest\x12\x14\n" +
+	"\x05slice\x18\x01 \x01(\tR\x05slice\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\rR\x05limit\"\xf8\x01\n" +
+	"\x0eEvaluatedInput\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x16\n" +
+	"\x06change\x18\x02 \x01(\tR\x06change\x125\n" +
+	"\ahandled\x18\x03 \x01(\v2\x1b.shiitake.v1.DatasetVersionR\ahandled\x125\n" +
+	"\acurrent\x18\x04 \x01(\v2\x1b.shiitake.v1.DatasetVersionR\acurrent\x12/\n" +
+	"\x05as_of\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x04asOf\x12\x1d\n" +
+	"\n" +
+	"no_trigger\x18\x06 \x01(\bR\tnoTrigger\"\xd2\x02\n" +
+	"\n" +
+	"Evaluation\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
+	"\x05slice\x18\x02 \x01(\tR\x05slice\x12=\n" +
+	"\fevaluated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vevaluatedAt\x12F\n" +
+	"\x11last_evaluated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x0flastEvaluatedAt\x12\x18\n" +
+	"\arepeats\x18\x05 \x01(\x05R\arepeats\x12\x1a\n" +
+	"\bdecision\x18\x06 \x01(\tR\bdecision\x12\x16\n" +
+	"\x06reason\x18\a \x01(\tR\x06reason\x12\x14\n" +
+	"\x05cause\x18\b \x01(\tR\x05cause\x123\n" +
+	"\x06inputs\x18\t \x03(\v2\x1b.shiitake.v1.EvaluatedInputR\x06inputs\"T\n" +
+	"\x17ListEvaluationsResponse\x129\n" +
+	"\vevaluations\x18\x01 \x03(\v2\x17.shiitake.v1.EvaluationR\vevaluations\"2\n" +
+	"\x16RepublishEventsRequest\x12\x18\n" +
+	"\aconfirm\x18\x01 \x01(\bR\aconfirm\"a\n" +
+	"\x17RepublishEventsResponse\x12\x12\n" +
+	"\x04rows\x18\x01 \x01(\x04R\x04rows\x12\x1c\n" +
+	"\tconfirmed\x18\x02 \x01(\bR\tconfirmed\x12\x14\n" +
+	"\x05topic\x18\x03 \x01(\tR\x05topic\"\xff\x01\n" +
+	"\x14RedriveEventsRequest\x12\x12\n" +
+	"\x04seqs\x18\x01 \x03(\x03R\x04seqs\x12\x1e\n" +
+	"\bfrom_seq\x18\x02 \x01(\x03H\x00R\afromSeq\x88\x01\x01\x12\x1a\n" +
+	"\x06to_seq\x18\x03 \x01(\x03H\x01R\x05toSeq\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"all_failed\x18\x04 \x01(\bR\tallFailed\x12\x14\n" +
+	"\x05topic\x18\x05 \x01(\tR\x05topic\x12\x18\n" +
+	"\afailure\x18\x06 \x01(\tR\afailure\x12\x16\n" +
+	"\x06reason\x18\a \x01(\tR\x06reason\x12\x18\n" +
+	"\aconfirm\x18\b \x01(\bR\aconfirmB\v\n" +
+	"\t_from_seqB\t\n" +
+	"\a_to_seq\"\x8f\x01\n" +
+	"\x15RedriveEventsResponse\x12/\n" +
+	"\x04rows\x18\x01 \x03(\v2\x1b.shiitake.v1.FailedEventRowR\x04rows\x12\x18\n" +
+	"\aapplied\x18\x02 \x01(\bR\aapplied\x12\x1e\n" +
+	"\baudit_id\x18\x03 \x01(\x03H\x00R\aauditId\x88\x01\x01B\v\n" +
+	"\t_audit_id\"\x81\x02\n" +
+	"\x0eFailedEventRow\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\x03R\x03seq\x12\x14\n" +
+	"\x05topic\x18\x02 \x01(\tR\x05topic\x12\x1b\n" +
+	"\tentity_id\x18\x03 \x01(\tR\bentityId\x12\x1d\n" +
+	"\n" +
+	"event_type\x18\x04 \x01(\tR\teventType\x12%\n" +
+	"\x0eevent_sequence\x18\x05 \x01(\x03R\reventSequence\x12\x18\n" +
+	"\afailure\x18\x06 \x01(\tR\afailure\x12<\n" +
+	"\tfailed_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x00R\bfailedAt\x88\x01\x01B\f\n" +
+	"\n" +
+	"_failed_at\"\x17\n" +
+	"\x15SnapshotSlicesRequest\"F\n" +
+	"\x16SnapshotSlicesResponse\x12\x16\n" +
+	"\x06slices\x18\x01 \x01(\x04R\x06slices\x12\x14\n" +
+	"\x05topic\x18\x02 \x01(\tR\x05topic\"@\n" +
+	"\x14ListSliceRunsRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xe5\x02\n" +
+	"\x0eSliceRunRecord\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\x03R\x06number\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12=\n" +
+	"\frequested_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vrequestedAt\x12@\n" +
+	"\vlaunched_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\n" +
+	"launchedAt\x88\x01\x01\x12@\n" +
+	"\vfinished_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampH\x01R\n" +
+	"finishedAt\x88\x01\x01\x12\x19\n" +
+	"\btask_arn\x18\x06 \x01(\tR\ataskArn\x12%\n" +
+	"\x0efailure_reason\x18\a \x01(\tR\rfailureReasonB\x0e\n" +
+	"\f_launched_atB\x0e\n" +
+	"\f_finished_at\"H\n" +
+	"\x15ListSliceRunsResponse\x12/\n" +
+	"\x04runs\x18\x01 \x03(\v2\x1b.shiitake.v1.SliceRunRecordR\x04runs2\xe4\t\n" +
 	"\x0fScheduleService\x12V\n" +
 	"\rRegisterSlice\x12!.shiitake.v1.RegisterSliceRequest\x1a\".shiitake.v1.RegisterSliceResponse\x12G\n" +
 	"\bGetSlice\x12\x1c.shiitake.v1.GetSliceRequest\x1a\x1d.shiitake.v1.GetSliceResponse\x12M\n" +
@@ -794,7 +2692,15 @@ const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"\fDisableSlice\x12 .shiitake.v1.DisableSliceRequest\x1a!.shiitake.v1.DisableSliceResponse\x12M\n" +
 	"\n" +
 	"PruneSlice\x12\x1e.shiitake.v1.PruneSliceRequest\x1a\x1f.shiitake.v1.PruneSliceResponse\x12V\n" +
-	"\rSyncWorkspace\x12!.shiitake.v1.SyncWorkspaceRequest\x1a\".shiitake.v1.SyncWorkspaceResponseBQZOgithub.com/understory-io/terraform-provider-shiitake/gen/shiitake/v1;shiitakev1b\x06proto3"
+	"\rSyncWorkspace\x12!.shiitake.v1.SyncWorkspaceRequest\x1a\".shiitake.v1.SyncWorkspaceResponse\x12S\n" +
+	"\fTriggerSlice\x12 .shiitake.v1.TriggerSliceRequest\x1a!.shiitake.v1.TriggerSliceResponse\x12V\n" +
+	"\rListSliceRuns\x12!.shiitake.v1.ListSliceRunsRequest\x1a\".shiitake.v1.ListSliceRunsResponse\x12\\\n" +
+	"\x0fRepublishEvents\x12#.shiitake.v1.RepublishEventsRequest\x1a$.shiitake.v1.RepublishEventsResponse\x12V\n" +
+	"\rRedriveEvents\x12!.shiitake.v1.RedriveEventsRequest\x1a\".shiitake.v1.RedriveEventsResponse\x12Y\n" +
+	"\x0eSnapshotSlices\x12\".shiitake.v1.SnapshotSlicesRequest\x1a#.shiitake.v1.SnapshotSlicesResponse\x12e\n" +
+	"\x12GetDatasetVersions\x12&.shiitake.v1.GetDatasetVersionsRequest\x1a'.shiitake.v1.GetDatasetVersionsResponse\x12b\n" +
+	"\x11ReportRunDatasets\x12%.shiitake.v1.ReportRunDatasetsRequest\x1a&.shiitake.v1.ReportRunDatasetsResponse\x12\\\n" +
+	"\x0fListEvaluations\x12#.shiitake.v1.ListEvaluationsRequest\x1a$.shiitake.v1.ListEvaluationsResponseBQZOgithub.com/understory-io/terraform-provider-shiitake/gen/shiitake/v1;shiitakev1b\x06proto3"
 
 var (
 	file_shiitake_v1_schedule_proto_rawDescOnce sync.Once
@@ -808,48 +2714,111 @@ func file_shiitake_v1_schedule_proto_rawDescGZIP() []byte {
 	return file_shiitake_v1_schedule_proto_rawDescData
 }
 
-var file_shiitake_v1_schedule_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_shiitake_v1_schedule_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_shiitake_v1_schedule_proto_goTypes = []any{
-	(*SliceSpec)(nil),             // 0: shiitake.v1.SliceSpec
-	(*SliceState)(nil),            // 1: shiitake.v1.SliceState
-	(*RegisterSliceRequest)(nil),  // 2: shiitake.v1.RegisterSliceRequest
-	(*RegisterSliceResponse)(nil), // 3: shiitake.v1.RegisterSliceResponse
-	(*GetSliceRequest)(nil),       // 4: shiitake.v1.GetSliceRequest
-	(*GetSliceResponse)(nil),      // 5: shiitake.v1.GetSliceResponse
-	(*ListSlicesRequest)(nil),     // 6: shiitake.v1.ListSlicesRequest
-	(*ListSlicesResponse)(nil),    // 7: shiitake.v1.ListSlicesResponse
-	(*DisableSliceRequest)(nil),   // 8: shiitake.v1.DisableSliceRequest
-	(*DisableSliceResponse)(nil),  // 9: shiitake.v1.DisableSliceResponse
-	(*PruneSliceRequest)(nil),     // 10: shiitake.v1.PruneSliceRequest
-	(*PruneSliceResponse)(nil),    // 11: shiitake.v1.PruneSliceResponse
-	(*SyncWorkspaceRequest)(nil),  // 12: shiitake.v1.SyncWorkspaceRequest
-	(*SyncWorkspaceResponse)(nil), // 13: shiitake.v1.SyncWorkspaceResponse
-	nil,                           // 14: shiitake.v1.SliceSpec.EnvEntry
+	(*SliceSpec)(nil),                  // 0: shiitake.v1.SliceSpec
+	(*ClickHouseProvision)(nil),        // 1: shiitake.v1.ClickHouseProvision
+	(*SliceState)(nil),                 // 2: shiitake.v1.SliceState
+	(*RegisterSliceRequest)(nil),       // 3: shiitake.v1.RegisterSliceRequest
+	(*RegisterSliceResponse)(nil),      // 4: shiitake.v1.RegisterSliceResponse
+	(*GetSliceRequest)(nil),            // 5: shiitake.v1.GetSliceRequest
+	(*GetSliceResponse)(nil),           // 6: shiitake.v1.GetSliceResponse
+	(*ListSlicesRequest)(nil),          // 7: shiitake.v1.ListSlicesRequest
+	(*ListSlicesResponse)(nil),         // 8: shiitake.v1.ListSlicesResponse
+	(*DisableSliceRequest)(nil),        // 9: shiitake.v1.DisableSliceRequest
+	(*DisableSliceResponse)(nil),       // 10: shiitake.v1.DisableSliceResponse
+	(*PruneSliceRequest)(nil),          // 11: shiitake.v1.PruneSliceRequest
+	(*PruneSliceResponse)(nil),         // 12: shiitake.v1.PruneSliceResponse
+	(*SyncWorkspaceRequest)(nil),       // 13: shiitake.v1.SyncWorkspaceRequest
+	(*SyncWorkspaceResponse)(nil),      // 14: shiitake.v1.SyncWorkspaceResponse
+	(*TriggerSliceRequest)(nil),        // 15: shiitake.v1.TriggerSliceRequest
+	(*TriggerSliceResponse)(nil),       // 16: shiitake.v1.TriggerSliceResponse
+	(*DatasetVersion)(nil),             // 17: shiitake.v1.DatasetVersion
+	(*GetDatasetVersionsRequest)(nil),  // 18: shiitake.v1.GetDatasetVersionsRequest
+	(*KnownDatasetVersion)(nil),        // 19: shiitake.v1.KnownDatasetVersion
+	(*GetDatasetVersionsResponse)(nil), // 20: shiitake.v1.GetDatasetVersionsResponse
+	(*RunInput)(nil),                   // 21: shiitake.v1.RunInput
+	(*RunOutput)(nil),                  // 22: shiitake.v1.RunOutput
+	(*ReportRunDatasetsRequest)(nil),   // 23: shiitake.v1.ReportRunDatasetsRequest
+	(*ReportRunDatasetsResponse)(nil),  // 24: shiitake.v1.ReportRunDatasetsResponse
+	(*ListEvaluationsRequest)(nil),     // 25: shiitake.v1.ListEvaluationsRequest
+	(*EvaluatedInput)(nil),             // 26: shiitake.v1.EvaluatedInput
+	(*Evaluation)(nil),                 // 27: shiitake.v1.Evaluation
+	(*ListEvaluationsResponse)(nil),    // 28: shiitake.v1.ListEvaluationsResponse
+	(*RepublishEventsRequest)(nil),     // 29: shiitake.v1.RepublishEventsRequest
+	(*RepublishEventsResponse)(nil),    // 30: shiitake.v1.RepublishEventsResponse
+	(*RedriveEventsRequest)(nil),       // 31: shiitake.v1.RedriveEventsRequest
+	(*RedriveEventsResponse)(nil),      // 32: shiitake.v1.RedriveEventsResponse
+	(*FailedEventRow)(nil),             // 33: shiitake.v1.FailedEventRow
+	(*SnapshotSlicesRequest)(nil),      // 34: shiitake.v1.SnapshotSlicesRequest
+	(*SnapshotSlicesResponse)(nil),     // 35: shiitake.v1.SnapshotSlicesResponse
+	(*ListSliceRunsRequest)(nil),       // 36: shiitake.v1.ListSliceRunsRequest
+	(*SliceRunRecord)(nil),             // 37: shiitake.v1.SliceRunRecord
+	(*ListSliceRunsResponse)(nil),      // 38: shiitake.v1.ListSliceRunsResponse
+	nil,                                // 39: shiitake.v1.SliceSpec.EnvEntry
+	(*timestamppb.Timestamp)(nil),      // 40: google.protobuf.Timestamp
 }
 var file_shiitake_v1_schedule_proto_depIdxs = []int32{
-	14, // 0: shiitake.v1.SliceSpec.env:type_name -> shiitake.v1.SliceSpec.EnvEntry
-	0,  // 1: shiitake.v1.SliceState.spec:type_name -> shiitake.v1.SliceSpec
-	0,  // 2: shiitake.v1.RegisterSliceRequest.spec:type_name -> shiitake.v1.SliceSpec
-	1,  // 3: shiitake.v1.GetSliceResponse.state:type_name -> shiitake.v1.SliceState
-	1,  // 4: shiitake.v1.ListSlicesResponse.slices:type_name -> shiitake.v1.SliceState
-	0,  // 5: shiitake.v1.SyncWorkspaceRequest.slices:type_name -> shiitake.v1.SliceSpec
-	2,  // 6: shiitake.v1.ScheduleService.RegisterSlice:input_type -> shiitake.v1.RegisterSliceRequest
-	4,  // 7: shiitake.v1.ScheduleService.GetSlice:input_type -> shiitake.v1.GetSliceRequest
-	6,  // 8: shiitake.v1.ScheduleService.ListSlices:input_type -> shiitake.v1.ListSlicesRequest
-	8,  // 9: shiitake.v1.ScheduleService.DisableSlice:input_type -> shiitake.v1.DisableSliceRequest
-	10, // 10: shiitake.v1.ScheduleService.PruneSlice:input_type -> shiitake.v1.PruneSliceRequest
-	12, // 11: shiitake.v1.ScheduleService.SyncWorkspace:input_type -> shiitake.v1.SyncWorkspaceRequest
-	3,  // 12: shiitake.v1.ScheduleService.RegisterSlice:output_type -> shiitake.v1.RegisterSliceResponse
-	5,  // 13: shiitake.v1.ScheduleService.GetSlice:output_type -> shiitake.v1.GetSliceResponse
-	7,  // 14: shiitake.v1.ScheduleService.ListSlices:output_type -> shiitake.v1.ListSlicesResponse
-	9,  // 15: shiitake.v1.ScheduleService.DisableSlice:output_type -> shiitake.v1.DisableSliceResponse
-	11, // 16: shiitake.v1.ScheduleService.PruneSlice:output_type -> shiitake.v1.PruneSliceResponse
-	13, // 17: shiitake.v1.ScheduleService.SyncWorkspace:output_type -> shiitake.v1.SyncWorkspaceResponse
-	12, // [12:18] is the sub-list for method output_type
-	6,  // [6:12] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	39, // 0: shiitake.v1.SliceSpec.env:type_name -> shiitake.v1.SliceSpec.EnvEntry
+	1,  // 1: shiitake.v1.SliceSpec.clickhouse:type_name -> shiitake.v1.ClickHouseProvision
+	0,  // 2: shiitake.v1.SliceState.spec:type_name -> shiitake.v1.SliceSpec
+	0,  // 3: shiitake.v1.RegisterSliceRequest.spec:type_name -> shiitake.v1.SliceSpec
+	2,  // 4: shiitake.v1.GetSliceResponse.state:type_name -> shiitake.v1.SliceState
+	2,  // 5: shiitake.v1.ListSlicesResponse.slices:type_name -> shiitake.v1.SliceState
+	0,  // 6: shiitake.v1.SyncWorkspaceRequest.slices:type_name -> shiitake.v1.SliceSpec
+	17, // 7: shiitake.v1.KnownDatasetVersion.version:type_name -> shiitake.v1.DatasetVersion
+	40, // 8: shiitake.v1.KnownDatasetVersion.as_of:type_name -> google.protobuf.Timestamp
+	19, // 9: shiitake.v1.GetDatasetVersionsResponse.versions:type_name -> shiitake.v1.KnownDatasetVersion
+	17, // 10: shiitake.v1.RunInput.version:type_name -> shiitake.v1.DatasetVersion
+	40, // 11: shiitake.v1.RunInput.as_of:type_name -> google.protobuf.Timestamp
+	21, // 12: shiitake.v1.ReportRunDatasetsRequest.inputs:type_name -> shiitake.v1.RunInput
+	22, // 13: shiitake.v1.ReportRunDatasetsRequest.outputs:type_name -> shiitake.v1.RunOutput
+	17, // 14: shiitake.v1.EvaluatedInput.handled:type_name -> shiitake.v1.DatasetVersion
+	17, // 15: shiitake.v1.EvaluatedInput.current:type_name -> shiitake.v1.DatasetVersion
+	40, // 16: shiitake.v1.EvaluatedInput.as_of:type_name -> google.protobuf.Timestamp
+	40, // 17: shiitake.v1.Evaluation.evaluated_at:type_name -> google.protobuf.Timestamp
+	40, // 18: shiitake.v1.Evaluation.last_evaluated_at:type_name -> google.protobuf.Timestamp
+	26, // 19: shiitake.v1.Evaluation.inputs:type_name -> shiitake.v1.EvaluatedInput
+	27, // 20: shiitake.v1.ListEvaluationsResponse.evaluations:type_name -> shiitake.v1.Evaluation
+	33, // 21: shiitake.v1.RedriveEventsResponse.rows:type_name -> shiitake.v1.FailedEventRow
+	40, // 22: shiitake.v1.FailedEventRow.failed_at:type_name -> google.protobuf.Timestamp
+	40, // 23: shiitake.v1.SliceRunRecord.requested_at:type_name -> google.protobuf.Timestamp
+	40, // 24: shiitake.v1.SliceRunRecord.launched_at:type_name -> google.protobuf.Timestamp
+	40, // 25: shiitake.v1.SliceRunRecord.finished_at:type_name -> google.protobuf.Timestamp
+	37, // 26: shiitake.v1.ListSliceRunsResponse.runs:type_name -> shiitake.v1.SliceRunRecord
+	3,  // 27: shiitake.v1.ScheduleService.RegisterSlice:input_type -> shiitake.v1.RegisterSliceRequest
+	5,  // 28: shiitake.v1.ScheduleService.GetSlice:input_type -> shiitake.v1.GetSliceRequest
+	7,  // 29: shiitake.v1.ScheduleService.ListSlices:input_type -> shiitake.v1.ListSlicesRequest
+	9,  // 30: shiitake.v1.ScheduleService.DisableSlice:input_type -> shiitake.v1.DisableSliceRequest
+	11, // 31: shiitake.v1.ScheduleService.PruneSlice:input_type -> shiitake.v1.PruneSliceRequest
+	13, // 32: shiitake.v1.ScheduleService.SyncWorkspace:input_type -> shiitake.v1.SyncWorkspaceRequest
+	15, // 33: shiitake.v1.ScheduleService.TriggerSlice:input_type -> shiitake.v1.TriggerSliceRequest
+	36, // 34: shiitake.v1.ScheduleService.ListSliceRuns:input_type -> shiitake.v1.ListSliceRunsRequest
+	29, // 35: shiitake.v1.ScheduleService.RepublishEvents:input_type -> shiitake.v1.RepublishEventsRequest
+	31, // 36: shiitake.v1.ScheduleService.RedriveEvents:input_type -> shiitake.v1.RedriveEventsRequest
+	34, // 37: shiitake.v1.ScheduleService.SnapshotSlices:input_type -> shiitake.v1.SnapshotSlicesRequest
+	18, // 38: shiitake.v1.ScheduleService.GetDatasetVersions:input_type -> shiitake.v1.GetDatasetVersionsRequest
+	23, // 39: shiitake.v1.ScheduleService.ReportRunDatasets:input_type -> shiitake.v1.ReportRunDatasetsRequest
+	25, // 40: shiitake.v1.ScheduleService.ListEvaluations:input_type -> shiitake.v1.ListEvaluationsRequest
+	4,  // 41: shiitake.v1.ScheduleService.RegisterSlice:output_type -> shiitake.v1.RegisterSliceResponse
+	6,  // 42: shiitake.v1.ScheduleService.GetSlice:output_type -> shiitake.v1.GetSliceResponse
+	8,  // 43: shiitake.v1.ScheduleService.ListSlices:output_type -> shiitake.v1.ListSlicesResponse
+	10, // 44: shiitake.v1.ScheduleService.DisableSlice:output_type -> shiitake.v1.DisableSliceResponse
+	12, // 45: shiitake.v1.ScheduleService.PruneSlice:output_type -> shiitake.v1.PruneSliceResponse
+	14, // 46: shiitake.v1.ScheduleService.SyncWorkspace:output_type -> shiitake.v1.SyncWorkspaceResponse
+	16, // 47: shiitake.v1.ScheduleService.TriggerSlice:output_type -> shiitake.v1.TriggerSliceResponse
+	38, // 48: shiitake.v1.ScheduleService.ListSliceRuns:output_type -> shiitake.v1.ListSliceRunsResponse
+	30, // 49: shiitake.v1.ScheduleService.RepublishEvents:output_type -> shiitake.v1.RepublishEventsResponse
+	32, // 50: shiitake.v1.ScheduleService.RedriveEvents:output_type -> shiitake.v1.RedriveEventsResponse
+	35, // 51: shiitake.v1.ScheduleService.SnapshotSlices:output_type -> shiitake.v1.SnapshotSlicesResponse
+	20, // 52: shiitake.v1.ScheduleService.GetDatasetVersions:output_type -> shiitake.v1.GetDatasetVersionsResponse
+	24, // 53: shiitake.v1.ScheduleService.ReportRunDatasets:output_type -> shiitake.v1.ReportRunDatasetsResponse
+	28, // 54: shiitake.v1.ScheduleService.ListEvaluations:output_type -> shiitake.v1.ListEvaluationsResponse
+	41, // [41:55] is the sub-list for method output_type
+	27, // [27:41] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_shiitake_v1_schedule_proto_init() }
@@ -857,13 +2826,21 @@ func file_shiitake_v1_schedule_proto_init() {
 	if File_shiitake_v1_schedule_proto != nil {
 		return
 	}
+	file_shiitake_v1_schedule_proto_msgTypes[15].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[19].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[21].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[22].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[31].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[32].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[33].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[37].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shiitake_v1_schedule_proto_rawDesc), len(file_shiitake_v1_schedule_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

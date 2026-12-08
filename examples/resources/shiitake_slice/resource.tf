@@ -54,4 +54,12 @@ resource "shiitake_slice" "canopy_models" {
   cpu  = try(each.value.cpu, "1024")
   mem  = try(each.value.mem, "2048")
   arch = "x86_64"
+
+  # The storage the server provisions, forwarded from `shiitake generate`'s
+  # output. A slice whose file has no block declares nothing, and the server
+  # keeps what it holds.
+  clickhouse = try(
+    jsondecode(file("${path.module}/${each.value.path}/.shiitake/registration.json")).clickhouse,
+    null,
+  )
 }

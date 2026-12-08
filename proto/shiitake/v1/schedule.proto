@@ -6,6 +6,8 @@ package shiitake.v1;
 // apart from this go_package option, which the Rust codegen does not need.
 option go_package = "github.com/understory-io/terraform-provider-shiitake/gen/shiitake/v1;shiitakev1";
 
+import "google/protobuf/timestamp.proto";
+
 // ScheduleService — the slice registry (DATA-382, P2). Projects/workspaces
 // register the slices they want the orchestrator to run as one-off Fargate
 // tasks; the server holds them as event-sourced state and the scheduler
@@ -25,6 +27,17 @@ message SliceSpec {
   string mem = 7;       // MiB, e.g. "512"
   string arch = 8;      // "x86_64" | "arm64"
   map<string, string> env = 9;
+  // The ClickHouse the server provisions for this slice. Unset on
+  // registration leaves what the server already holds; it is not a removal.
+  ClickHouseProvision clickhouse = 10;
+}
+
+// Names exactly as `shiitake generate` renders them; the server never re-derives them.
+message ClickHouseProvision {
+  string user = 1;
+  repeated string databases = 2;
+  repeated string reads = 3;  // the manifest's `reads_from`
+  repeated string public_databases = 4;
 }
 
 // Folded registry state for a slice.
@@ -81,6 +94,61 @@ message SyncWorkspaceResponse {
   repeated string pruned = 3;
 }
 
+// Launch a registered slice NOW, out of band from its schedule.
+//
+// Until this existed nothing could: a cron slice ran on its tick, a one-shot
+// ran on deploy-apply and only when its (name, image) pair had not already
+// been applied. A slice whose INPUTS had changed — a repaired upstream
+// relation, a corrected credential — could not be re-run without pushing a new
+// image purely to change that key.
+//
+// Idempotent in the sense that matters operationally: asking twice while a run
+// is in flight returns `already_running` rather than starting a second one.
+message TriggerSliceRequest {
+  string name = 1;
+  // Narrow this run's `sqlmesh plan` to a restatement of these models.
+  //
+  // The repair for a slice whose sqlmesh interval state has gone stale: the
+  // generated plan task is a fixed `plan prod --auto-apply --no-prompts`, so
+  // once the recorded intervals cannot produce a forward window the slice fails
+  // every run and has no way to ask for the restatement that would clear it.
+  //
+  // A BOUNDED verb, deliberately, and not an arbitrary argv. The server
+  // validates each name and constructs the command itself. Letting a caller
+  // pass free-form arguments to a production container would be a remote
+  // code-execution surface, which is the same reason the launcher carries an
+  // image allowlist.
+  repeated string restate_models = 2;
+
+  // Plan window, as sqlmesh date expressions (`2026-08-17`, `now`).
+  //
+  // The OTHER repair, and not interchangeable with restate_models: a
+  // restatement rebuilds what prod already has, using the audits and the model
+  // definition already in state. A window is what lets a MODIFIED model be
+  // planned at all when the recorded intervals can no longer produce a forward
+  // one — the failure reading `Start date / time (2026-09-03) can't be greater
+  // than end date / time (2026-08-18)`, where that end is the only interval in
+  // state.
+  //
+  // Reaching for the wrong one costs a production run: a restatement of a
+  // stale snapshot re-runs the OLD audits against the OLD physical table and
+  // never applies the new definition.
+  //
+  // NOTE for anyone editing comments in this file: they are emitted as
+  // rustdoc on the generated structs, so an indented block becomes a Rust
+  // code block and `cargo test` tries to COMPILE it as a doctest. That is how
+  // this comment first broke CI. Keep examples inline in backticks.
+  optional string plan_start = 3;
+  optional string plan_end = 4;
+}
+message TriggerSliceResponse {
+  // False when a launch was already under way or the previous run is still in
+  // flight. Not an error — "ask again" is the normal way to use this.
+  bool launched = 1;
+  // Human-readable reason when `launched` is false.
+  string detail = 2;
+}
+
 service ScheduleService {
   rpc RegisterSlice(RegisterSliceRequest) returns (RegisterSliceResponse);
   rpc GetSlice(GetSliceRequest) returns (GetSliceResponse);
@@ -88,4 +156,219 @@ service ScheduleService {
   rpc DisableSlice(DisableSliceRequest) returns (DisableSliceResponse);
   rpc PruneSlice(PruneSliceRequest) returns (PruneSliceResponse);
   rpc SyncWorkspace(SyncWorkspaceRequest) returns (SyncWorkspaceResponse);
+  rpc TriggerSlice(TriggerSliceRequest) returns (TriggerSliceResponse);
+  // A slice's runs, newest first, from its run event log. Readable with the
+  // read-only key.
+  rpc ListSliceRuns(ListSliceRunsRequest) returns (ListSliceRunsResponse);
+  // Send the slices integration-event topic again from its outbox, so a
+  // consumer that rebuilt its read model refills. Full key only.
+  rpc RepublishEvents(RepublishEventsRequest) returns (RepublishEventsResponse);
+  // Put failed outbox rows back to pending so the relay sends them again,
+  // once their cause is fixed. Audited in ie_outbox_redrive. Full key only,
+  // and refused while the server runs with auth off.
+  rpc RedriveEvents(RedriveEventsRequest) returns (RedriveEventsResponse);
+  // Write a snapshot event for every slice ever registered. Full key only.
+  rpc SnapshotSlices(SnapshotSlicesRequest) returns (SnapshotSlicesResponse);
+  // The last version announced on data/slice-datasets for each named
+  // dataset. A slice run reads its inputs' versions here before it starts.
+  // FAILED_PRECONDITION while the server does not announce.
+  rpc GetDatasetVersions(GetDatasetVersionsRequest) returns (GetDatasetVersionsResponse);
+  // What a slice run produced, sent by the run itself before it exits. The
+  // server announces the ports whose content changed when it records the run
+  // as succeeded, and drops the report of a run that fails. Full key only.
+  // FAILED_PRECONDITION while the server does not announce.
+  rpc ReportRunDatasets(ReportRunDatasetsRequest) returns (ReportRunDatasetsResponse);
+  // Why on_change slices did or did not run: the evaluator's decision
+  // records, newest first. FAILED_PRECONDITION while the evaluator is off.
+  rpc ListEvaluations(ListEvaluationsRequest) returns (ListEvaluationsResponse);
+}
+
+// The version of a dataset, as on data/slice-datasets.
+message DatasetVersion {
+  string generation = 1;
+  uint64 sequence = 2;
+  string content_hash = 3;
+  string token = 4;
+}
+
+message GetDatasetVersionsRequest {
+  // Dataset keys, e.g. `dataset://crm/hubspot`.
+  repeated string keys = 1;
+}
+message KnownDatasetVersion {
+  string key = 1;
+  DatasetVersion version = 2;
+  optional google.protobuf.Timestamp as_of = 3;
+}
+message GetDatasetVersionsResponse {
+  // Only the keys shiitake has announced; an unknown key is left out.
+  repeated KnownDatasetVersion versions = 1;
+}
+
+// One input the run read. `version` is unset when nothing announces that
+// dataset yet.
+message RunInput {
+  string key = 1;
+  optional DatasetVersion version = 2;
+  optional google.protobuf.Timestamp as_of = 3;
+  // The slice reads it and records its version, but a change to it never
+  // makes the slice due (`not_triggered_by` in shiitake.yaml).
+  bool no_trigger = 4;
+}
+
+// One provided port after the run.
+message RunOutput {
+  // `dataset://<domain>/<name>`.
+  string key = 1;
+  string domain = 2;
+  string name = 3;
+  // The fungus port kind: dataset or bi.
+  string kind = 4;
+  // The port's major version, e.g. `v0`.
+  string generation = 5;
+  // A digest over the port's content; equal content gives an equal hash.
+  string content_hash = 6;
+  optional int64 rows = 7;
+  // The port's ClickHouse database, `<domain>__<name>`: what was hashed, and
+  // what shiitake-server hashes for a `runtime: views` slice.
+  string database = 8;
+  // The databases the slice reads (its ClickHouse provision's `databases` and
+  // `reads_from`): the only ones its over-budget views are fingerprinted in.
+  repeated string reads = 9;
+  // The DIGEST_VERSION `content_hash` was computed under; empty from older
+  // shiitakes. A views slice is hashed in process only when it is the server's.
+  string digest_version = 10;
+}
+
+message ReportRunDatasetsRequest {
+  string slice = 1;
+  // The ECS task the run is, when it knows. Must match the in-flight run's.
+  string task_arn = 2;
+  repeated RunInput inputs = 3;
+  repeated RunOutput outputs = 4;
+  // `on_change` when the slice's shiitake.yaml says `trigger: on_change`:
+  // the evaluator then runs it when an input moves. Empty otherwise.
+  string trigger = 5;
+  // `views` when the slice's shiitake.yaml says `runtime: views`: every
+  // model is a view, so when an input moves shiitake-server hashes the
+  // ports itself instead of launching a run. Empty otherwise.
+  string runtime = 6;
+  // The image the run ran, when it knows: a `runtime: views` slice is hashed
+  // in process only while this is the slice's registered image.
+  string image = 7;
+}
+message ReportRunDatasetsResponse {
+  // The run the report was recorded against.
+  int64 run_number = 1;
+}
+
+message ListEvaluationsRequest {
+  // One slice; empty for every slice.
+  string slice = 1;
+  // At most this many records; 0 means 50.
+  uint32 limit = 2;
+}
+
+// How one input compared with the slice's last handled run.
+message EvaluatedInput {
+  string key = 1;
+  // new, rebuilt, advanced, same, stale, missing or unversioned.
+  string change = 2;
+  DatasetVersion handled = 3;
+  DatasetVersion current = 4;
+  // When the current version's data is as of, if its producer stamped it.
+  google.protobuf.Timestamp as_of = 5;
+  // The input is read but never makes the slice due.
+  bool no_trigger = 6;
+}
+
+message Evaluation {
+  int64 id = 1;
+  string slice = 2;
+  google.protobuf.Timestamp evaluated_at = 3;
+  // Identical consecutive wait or skip records are counted, not repeated.
+  google.protobuf.Timestamp last_evaluated_at = 4;
+  int32 repeats = 5;
+  // run, wait or skip.
+  string decision = 6;
+  string reason = 7;
+  // startup, event or fallback.
+  string cause = 8;
+  repeated EvaluatedInput inputs = 9;
+}
+
+message ListEvaluationsResponse {
+  repeated Evaluation evaluations = 1;
+}
+
+message RepublishEventsRequest {
+  // False rehearses: count the rows a republish would send and change nothing.
+  bool confirm = 1;
+}
+message RepublishEventsResponse {
+  // Rows sent again (confirm) or that would be (rehearsal).
+  uint64 rows = 1;
+  bool confirmed = 2;
+  string topic = 3;
+}
+
+// Name the failed rows by exactly one of `seqs`, `from_seq` with `to_seq`,
+// or `all_failed`. Only rows in state `failed` ever match.
+message RedriveEventsRequest {
+  repeated int64 seqs = 1;
+  optional int64 from_seq = 2;
+  optional int64 to_seq = 3;
+  bool all_failed = 4;
+  // Only this topic; empty matches every topic.
+  string topic = 5;
+  // Only this failure class as the relay stored it (`rejected`,
+  // `no_transport`, `transport`, ...); empty matches any.
+  string failure = 6;
+  // Required when `confirm` is set; recorded in the audit.
+  string reason = 7;
+  // False rehearses: list the rows and change nothing.
+  bool confirm = 8;
+}
+message RedriveEventsResponse {
+  repeated FailedEventRow rows = 1;
+  bool applied = 2;
+  // The ie_outbox_redrive row; unset on a rehearsal or when nothing matched.
+  optional int64 audit_id = 3;
+}
+message FailedEventRow {
+  int64 seq = 1;
+  string topic = 2;
+  string entity_id = 3;
+  string event_type = 4;
+  int64 event_sequence = 5;
+  string failure = 6;
+  optional google.protobuf.Timestamp failed_at = 7;
+}
+
+message SnapshotSlicesRequest {}
+message SnapshotSlicesResponse {
+  uint64 slices = 1;
+  string topic = 2;
+}
+
+message ListSliceRunsRequest {
+  string name = 1;
+  // At most this many runs, newest first. 0 means 20; capped at 200.
+  int32 limit = 2;
+}
+
+message SliceRunRecord {
+  // 1 for the slice's first run.
+  int64 number = 1;
+  // requested | running | succeeded | failed | timed_out
+  string status = 2;
+  google.protobuf.Timestamp requested_at = 3;
+  optional google.protobuf.Timestamp launched_at = 4;
+  optional google.protobuf.Timestamp finished_at = 5;
+  string task_arn = 6;
+  string failure_reason = 7;
+}
+
+message ListSliceRunsResponse {
+  repeated SliceRunRecord runs = 1;
 }

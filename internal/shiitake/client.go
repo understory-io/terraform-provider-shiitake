@@ -41,6 +41,19 @@ type Slice struct {
 	Mem      string
 	Arch     string
 	Env      map[string]string
+
+	// ClickHouse is nil when the slice does not declare one. The server then
+	// keeps whatever it already holds, so nil is never a removal.
+	ClickHouse *ClickHouse
+}
+
+// ClickHouse is the storage the server provisions for a slice, named exactly
+// as `shiitake generate` writes it into `.shiitake/registration.json`.
+type ClickHouse struct {
+	User            string
+	Databases       []string
+	PublicDatabases []string
+	Reads           []string
 }
 
 // New dials server and returns a client.
@@ -119,15 +132,40 @@ func (c *Client) auth(ctx context.Context) (context.Context, context.CancelFunc)
 
 func toSpec(s Slice) *shiitakev1.SliceSpec {
 	return &shiitakev1.SliceSpec{
-		Project:  s.Project,
-		Domain:   s.Domain,
-		Name:     s.Name,
-		Image:    s.Image,
-		Schedule: s.Schedule,
-		Cpu:      s.CPU,
-		Mem:      s.Mem,
-		Arch:     s.Arch,
-		Env:      s.Env,
+		Project:    s.Project,
+		Domain:     s.Domain,
+		Name:       s.Name,
+		Image:      s.Image,
+		Schedule:   s.Schedule,
+		Cpu:        s.CPU,
+		Mem:        s.Mem,
+		Arch:       s.Arch,
+		Env:        s.Env,
+		Clickhouse: clickHouseToPB(s.ClickHouse),
+	}
+}
+
+func clickHouseToPB(ch *ClickHouse) *shiitakev1.ClickHouseProvision {
+	if ch == nil {
+		return nil
+	}
+	return &shiitakev1.ClickHouseProvision{
+		User:            ch.User,
+		Databases:       ch.Databases,
+		PublicDatabases: ch.PublicDatabases,
+		Reads:           ch.Reads,
+	}
+}
+
+func clickHouseFromPB(p *shiitakev1.ClickHouseProvision) *ClickHouse {
+	if p == nil {
+		return nil
+	}
+	return &ClickHouse{
+		User:            p.GetUser(),
+		Databases:       p.GetDatabases(),
+		PublicDatabases: p.GetPublicDatabases(),
+		Reads:           p.GetReads(),
 	}
 }
 
@@ -136,15 +174,16 @@ func fromSpec(sp *shiitakev1.SliceSpec) Slice {
 		return Slice{}
 	}
 	return Slice{
-		Name:     sp.GetName(),
-		Project:  sp.GetProject(),
-		Domain:   sp.GetDomain(),
-		Image:    sp.GetImage(),
-		Schedule: sp.GetSchedule(),
-		CPU:      sp.GetCpu(),
-		Mem:      sp.GetMem(),
-		Arch:     sp.GetArch(),
-		Env:      sp.GetEnv(),
+		Name:       sp.GetName(),
+		Project:    sp.GetProject(),
+		Domain:     sp.GetDomain(),
+		Image:      sp.GetImage(),
+		Schedule:   sp.GetSchedule(),
+		CPU:        sp.GetCpu(),
+		Mem:        sp.GetMem(),
+		Arch:       sp.GetArch(),
+		Env:        sp.GetEnv(),
+		ClickHouse: clickHouseFromPB(sp.GetClickhouse()),
 	}
 }
 

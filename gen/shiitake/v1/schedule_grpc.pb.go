@@ -19,12 +19,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ScheduleService_RegisterSlice_FullMethodName = "/shiitake.v1.ScheduleService/RegisterSlice"
-	ScheduleService_GetSlice_FullMethodName      = "/shiitake.v1.ScheduleService/GetSlice"
-	ScheduleService_ListSlices_FullMethodName    = "/shiitake.v1.ScheduleService/ListSlices"
-	ScheduleService_DisableSlice_FullMethodName  = "/shiitake.v1.ScheduleService/DisableSlice"
-	ScheduleService_PruneSlice_FullMethodName    = "/shiitake.v1.ScheduleService/PruneSlice"
-	ScheduleService_SyncWorkspace_FullMethodName = "/shiitake.v1.ScheduleService/SyncWorkspace"
+	ScheduleService_RegisterSlice_FullMethodName      = "/shiitake.v1.ScheduleService/RegisterSlice"
+	ScheduleService_GetSlice_FullMethodName           = "/shiitake.v1.ScheduleService/GetSlice"
+	ScheduleService_ListSlices_FullMethodName         = "/shiitake.v1.ScheduleService/ListSlices"
+	ScheduleService_DisableSlice_FullMethodName       = "/shiitake.v1.ScheduleService/DisableSlice"
+	ScheduleService_PruneSlice_FullMethodName         = "/shiitake.v1.ScheduleService/PruneSlice"
+	ScheduleService_SyncWorkspace_FullMethodName      = "/shiitake.v1.ScheduleService/SyncWorkspace"
+	ScheduleService_TriggerSlice_FullMethodName       = "/shiitake.v1.ScheduleService/TriggerSlice"
+	ScheduleService_ListSliceRuns_FullMethodName      = "/shiitake.v1.ScheduleService/ListSliceRuns"
+	ScheduleService_RepublishEvents_FullMethodName    = "/shiitake.v1.ScheduleService/RepublishEvents"
+	ScheduleService_RedriveEvents_FullMethodName      = "/shiitake.v1.ScheduleService/RedriveEvents"
+	ScheduleService_SnapshotSlices_FullMethodName     = "/shiitake.v1.ScheduleService/SnapshotSlices"
+	ScheduleService_GetDatasetVersions_FullMethodName = "/shiitake.v1.ScheduleService/GetDatasetVersions"
+	ScheduleService_ReportRunDatasets_FullMethodName  = "/shiitake.v1.ScheduleService/ReportRunDatasets"
+	ScheduleService_ListEvaluations_FullMethodName    = "/shiitake.v1.ScheduleService/ListEvaluations"
 )
 
 // ScheduleServiceClient is the client API for ScheduleService service.
@@ -37,6 +45,31 @@ type ScheduleServiceClient interface {
 	DisableSlice(ctx context.Context, in *DisableSliceRequest, opts ...grpc.CallOption) (*DisableSliceResponse, error)
 	PruneSlice(ctx context.Context, in *PruneSliceRequest, opts ...grpc.CallOption) (*PruneSliceResponse, error)
 	SyncWorkspace(ctx context.Context, in *SyncWorkspaceRequest, opts ...grpc.CallOption) (*SyncWorkspaceResponse, error)
+	TriggerSlice(ctx context.Context, in *TriggerSliceRequest, opts ...grpc.CallOption) (*TriggerSliceResponse, error)
+	// A slice's runs, newest first, from its run event log. Readable with the
+	// read-only key.
+	ListSliceRuns(ctx context.Context, in *ListSliceRunsRequest, opts ...grpc.CallOption) (*ListSliceRunsResponse, error)
+	// Send the slices integration-event topic again from its outbox, so a
+	// consumer that rebuilt its read model refills. Full key only.
+	RepublishEvents(ctx context.Context, in *RepublishEventsRequest, opts ...grpc.CallOption) (*RepublishEventsResponse, error)
+	// Put failed outbox rows back to pending so the relay sends them again,
+	// once their cause is fixed. Audited in ie_outbox_redrive. Full key only,
+	// and refused while the server runs with auth off.
+	RedriveEvents(ctx context.Context, in *RedriveEventsRequest, opts ...grpc.CallOption) (*RedriveEventsResponse, error)
+	// Write a snapshot event for every slice ever registered. Full key only.
+	SnapshotSlices(ctx context.Context, in *SnapshotSlicesRequest, opts ...grpc.CallOption) (*SnapshotSlicesResponse, error)
+	// The last version announced on data/slice-datasets for each named
+	// dataset. A slice run reads its inputs' versions here before it starts.
+	// FAILED_PRECONDITION while the server does not announce.
+	GetDatasetVersions(ctx context.Context, in *GetDatasetVersionsRequest, opts ...grpc.CallOption) (*GetDatasetVersionsResponse, error)
+	// What a slice run produced, sent by the run itself before it exits. The
+	// server announces the ports whose content changed when it records the run
+	// as succeeded, and drops the report of a run that fails. Full key only.
+	// FAILED_PRECONDITION while the server does not announce.
+	ReportRunDatasets(ctx context.Context, in *ReportRunDatasetsRequest, opts ...grpc.CallOption) (*ReportRunDatasetsResponse, error)
+	// Why on_change slices did or did not run: the evaluator's decision
+	// records, newest first. FAILED_PRECONDITION while the evaluator is off.
+	ListEvaluations(ctx context.Context, in *ListEvaluationsRequest, opts ...grpc.CallOption) (*ListEvaluationsResponse, error)
 }
 
 type scheduleServiceClient struct {
@@ -107,6 +140,86 @@ func (c *scheduleServiceClient) SyncWorkspace(ctx context.Context, in *SyncWorks
 	return out, nil
 }
 
+func (c *scheduleServiceClient) TriggerSlice(ctx context.Context, in *TriggerSliceRequest, opts ...grpc.CallOption) (*TriggerSliceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TriggerSliceResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_TriggerSlice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) ListSliceRuns(ctx context.Context, in *ListSliceRunsRequest, opts ...grpc.CallOption) (*ListSliceRunsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSliceRunsResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_ListSliceRuns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) RepublishEvents(ctx context.Context, in *RepublishEventsRequest, opts ...grpc.CallOption) (*RepublishEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RepublishEventsResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_RepublishEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) RedriveEvents(ctx context.Context, in *RedriveEventsRequest, opts ...grpc.CallOption) (*RedriveEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RedriveEventsResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_RedriveEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) SnapshotSlices(ctx context.Context, in *SnapshotSlicesRequest, opts ...grpc.CallOption) (*SnapshotSlicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SnapshotSlicesResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_SnapshotSlices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) GetDatasetVersions(ctx context.Context, in *GetDatasetVersionsRequest, opts ...grpc.CallOption) (*GetDatasetVersionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDatasetVersionsResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_GetDatasetVersions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) ReportRunDatasets(ctx context.Context, in *ReportRunDatasetsRequest, opts ...grpc.CallOption) (*ReportRunDatasetsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportRunDatasetsResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_ReportRunDatasets_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *scheduleServiceClient) ListEvaluations(ctx context.Context, in *ListEvaluationsRequest, opts ...grpc.CallOption) (*ListEvaluationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListEvaluationsResponse)
+	err := c.cc.Invoke(ctx, ScheduleService_ListEvaluations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ScheduleServiceServer is the server API for ScheduleService service.
 // All implementations should embed UnimplementedScheduleServiceServer
 // for forward compatibility.
@@ -117,6 +230,31 @@ type ScheduleServiceServer interface {
 	DisableSlice(context.Context, *DisableSliceRequest) (*DisableSliceResponse, error)
 	PruneSlice(context.Context, *PruneSliceRequest) (*PruneSliceResponse, error)
 	SyncWorkspace(context.Context, *SyncWorkspaceRequest) (*SyncWorkspaceResponse, error)
+	TriggerSlice(context.Context, *TriggerSliceRequest) (*TriggerSliceResponse, error)
+	// A slice's runs, newest first, from its run event log. Readable with the
+	// read-only key.
+	ListSliceRuns(context.Context, *ListSliceRunsRequest) (*ListSliceRunsResponse, error)
+	// Send the slices integration-event topic again from its outbox, so a
+	// consumer that rebuilt its read model refills. Full key only.
+	RepublishEvents(context.Context, *RepublishEventsRequest) (*RepublishEventsResponse, error)
+	// Put failed outbox rows back to pending so the relay sends them again,
+	// once their cause is fixed. Audited in ie_outbox_redrive. Full key only,
+	// and refused while the server runs with auth off.
+	RedriveEvents(context.Context, *RedriveEventsRequest) (*RedriveEventsResponse, error)
+	// Write a snapshot event for every slice ever registered. Full key only.
+	SnapshotSlices(context.Context, *SnapshotSlicesRequest) (*SnapshotSlicesResponse, error)
+	// The last version announced on data/slice-datasets for each named
+	// dataset. A slice run reads its inputs' versions here before it starts.
+	// FAILED_PRECONDITION while the server does not announce.
+	GetDatasetVersions(context.Context, *GetDatasetVersionsRequest) (*GetDatasetVersionsResponse, error)
+	// What a slice run produced, sent by the run itself before it exits. The
+	// server announces the ports whose content changed when it records the run
+	// as succeeded, and drops the report of a run that fails. Full key only.
+	// FAILED_PRECONDITION while the server does not announce.
+	ReportRunDatasets(context.Context, *ReportRunDatasetsRequest) (*ReportRunDatasetsResponse, error)
+	// Why on_change slices did or did not run: the evaluator's decision
+	// records, newest first. FAILED_PRECONDITION while the evaluator is off.
+	ListEvaluations(context.Context, *ListEvaluationsRequest) (*ListEvaluationsResponse, error)
 }
 
 // UnimplementedScheduleServiceServer should be embedded to have
@@ -143,6 +281,30 @@ func (UnimplementedScheduleServiceServer) PruneSlice(context.Context, *PruneSlic
 }
 func (UnimplementedScheduleServiceServer) SyncWorkspace(context.Context, *SyncWorkspaceRequest) (*SyncWorkspaceResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SyncWorkspace not implemented")
+}
+func (UnimplementedScheduleServiceServer) TriggerSlice(context.Context, *TriggerSliceRequest) (*TriggerSliceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TriggerSlice not implemented")
+}
+func (UnimplementedScheduleServiceServer) ListSliceRuns(context.Context, *ListSliceRunsRequest) (*ListSliceRunsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListSliceRuns not implemented")
+}
+func (UnimplementedScheduleServiceServer) RepublishEvents(context.Context, *RepublishEventsRequest) (*RepublishEventsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RepublishEvents not implemented")
+}
+func (UnimplementedScheduleServiceServer) RedriveEvents(context.Context, *RedriveEventsRequest) (*RedriveEventsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RedriveEvents not implemented")
+}
+func (UnimplementedScheduleServiceServer) SnapshotSlices(context.Context, *SnapshotSlicesRequest) (*SnapshotSlicesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SnapshotSlices not implemented")
+}
+func (UnimplementedScheduleServiceServer) GetDatasetVersions(context.Context, *GetDatasetVersionsRequest) (*GetDatasetVersionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetDatasetVersions not implemented")
+}
+func (UnimplementedScheduleServiceServer) ReportRunDatasets(context.Context, *ReportRunDatasetsRequest) (*ReportRunDatasetsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReportRunDatasets not implemented")
+}
+func (UnimplementedScheduleServiceServer) ListEvaluations(context.Context, *ListEvaluationsRequest) (*ListEvaluationsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListEvaluations not implemented")
 }
 func (UnimplementedScheduleServiceServer) testEmbeddedByValue() {}
 
@@ -272,6 +434,150 @@ func _ScheduleService_SyncWorkspace_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ScheduleService_TriggerSlice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TriggerSliceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).TriggerSlice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_TriggerSlice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).TriggerSlice(ctx, req.(*TriggerSliceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_ListSliceRuns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSliceRunsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).ListSliceRuns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_ListSliceRuns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).ListSliceRuns(ctx, req.(*ListSliceRunsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_RepublishEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RepublishEventsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).RepublishEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_RepublishEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).RepublishEvents(ctx, req.(*RepublishEventsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_RedriveEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RedriveEventsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).RedriveEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_RedriveEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).RedriveEvents(ctx, req.(*RedriveEventsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_SnapshotSlices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SnapshotSlicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).SnapshotSlices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_SnapshotSlices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).SnapshotSlices(ctx, req.(*SnapshotSlicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_GetDatasetVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDatasetVersionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).GetDatasetVersions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_GetDatasetVersions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).GetDatasetVersions(ctx, req.(*GetDatasetVersionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_ReportRunDatasets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportRunDatasetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).ReportRunDatasets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_ReportRunDatasets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).ReportRunDatasets(ctx, req.(*ReportRunDatasetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ScheduleService_ListEvaluations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListEvaluationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ScheduleServiceServer).ListEvaluations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ScheduleService_ListEvaluations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ScheduleServiceServer).ListEvaluations(ctx, req.(*ListEvaluationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ScheduleService_ServiceDesc is the grpc.ServiceDesc for ScheduleService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -302,6 +608,38 @@ var ScheduleService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SyncWorkspace",
 			Handler:    _ScheduleService_SyncWorkspace_Handler,
+		},
+		{
+			MethodName: "TriggerSlice",
+			Handler:    _ScheduleService_TriggerSlice_Handler,
+		},
+		{
+			MethodName: "ListSliceRuns",
+			Handler:    _ScheduleService_ListSliceRuns_Handler,
+		},
+		{
+			MethodName: "RepublishEvents",
+			Handler:    _ScheduleService_RepublishEvents_Handler,
+		},
+		{
+			MethodName: "RedriveEvents",
+			Handler:    _ScheduleService_RedriveEvents_Handler,
+		},
+		{
+			MethodName: "SnapshotSlices",
+			Handler:    _ScheduleService_SnapshotSlices_Handler,
+		},
+		{
+			MethodName: "GetDatasetVersions",
+			Handler:    _ScheduleService_GetDatasetVersions_Handler,
+		},
+		{
+			MethodName: "ReportRunDatasets",
+			Handler:    _ScheduleService_ReportRunDatasets_Handler,
+		},
+		{
+			MethodName: "ListEvaluations",
+			Handler:    _ScheduleService_ListEvaluations_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
