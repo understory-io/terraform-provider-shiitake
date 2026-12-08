@@ -20,7 +20,8 @@ func clickHouseSchema() schema.SingleNestedAttribute {
 			"writes it into the `clickhouse` block of `.shiitake/registration.json`.\n\n" +
 			"Leaving the block out means the slice does not declare its storage: nothing is sent and the server " +
 			"keeps what it already holds. Removing the block therefore stops declaring it, and does not remove " +
-			"the storage. Requires a shiitake-server that knows `SliceSpec.clickhouse`; an older one ignores it.",
+			"the storage. Deploy a shiitake-server that knows `SliceSpec.clickhouse` first: an older one drops it, and " +
+			"a declared block then shows a diff on every plan that no apply clears.",
 		Optional: true,
 		Attributes: map[string]schema.Attribute{
 			"user": schema.StringAttribute{
