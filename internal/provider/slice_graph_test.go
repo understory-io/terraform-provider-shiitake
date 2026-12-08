@@ -16,11 +16,17 @@ const triggerBlock = `
     passive = ["dataset://external/fx-rates"]
   }`
 
+// In `shiitake generate`'s order, which is not the order the server stores.
 const portsBlock = `
   ports = [{
-    ref        = "dataset://payments/bookings"
-    database   = "payments__bookings"
-    access     = "public"
+    ref        = "bi://analytics/bi"
+    database   = "analytics__bi"
+    access     = "private"
+    generation = "v0"
+  }, {
+    ref        = "dataset://analytics/fx-rates"
+    database   = "analytics__fx_rates"
+    access     = "private"
     generation = "v1"
   }]`
 
@@ -34,13 +40,13 @@ func TestSliceTriggerAndPortsAreSentOnlyWhenDeclared(t *testing.T) {
 			{Config: sliceConfig(server, "")},
 			{
 				Config: declared,
-				Check:  fake.checkGraph("bookings-batch", "views", 1),
+				Check:  fake.checkGraph("bookings-batch", "views", 2),
 			},
 			{Config: declared, PlanOnly: true},
 			{
 				Config: sliceConfig(server, ""),
 				Check: resource.ComposeTestCheckFunc(
-					fake.checkGraph("bookings-batch", "views", 1),
+					fake.checkGraph("bookings-batch", "views", 2),
 					resource.TestCheckNoResourceAttr("shiitake_slice.test", "trigger"),
 					resource.TestCheckNoResourceAttr("shiitake_slice.test", "ports"),
 				),

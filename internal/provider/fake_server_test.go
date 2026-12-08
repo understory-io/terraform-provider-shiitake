@@ -1,8 +1,11 @@
 package provider
 
 import (
+	"cmp"
 	"context"
 	"net"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -15,8 +18,8 @@ import (
 )
 
 // fakeSchedule keeps registrations in memory with the server's rules: a block
-// the request leaves unset keeps the stored one, and declared-empty ports read
-// back as unset.
+// the request leaves unset keeps the stored one, ports are stored sorted by
+// ref (dataset before bi), and declared-empty ports read back as unset.
 type fakeSchedule struct {
 	shiitakev1.UnimplementedScheduleServiceServer
 
@@ -46,6 +49,9 @@ func (f *fakeSchedule) RegisterSlice(_ context.Context, req *shiitakev1.Register
 	if old, ok := f.slices[spec.GetName()]; ok {
 		keepUnset(spec, old)
 	}
+	slices.SortFunc(spec.GetPorts().GetPorts(), func(a, b *shiitakev1.DeclaredPort) int {
+		return cmp.Or(cmp.Compare(portKind(a.GetRef()), portKind(b.GetRef())), cmp.Compare(a.GetRef(), b.GetRef()))
+	})
 	f.slices[spec.GetName()] = spec
 	f.registers++
 	return &shiitakev1.RegisterSliceResponse{Name: spec.GetName()}, nil
@@ -63,6 +69,13 @@ func (f *fakeSchedule) GetSlice(_ context.Context, req *shiitakev1.GetSliceReque
 		read.Ports = nil
 	}
 	return &shiitakev1.GetSliceResponse{Found: true, State: &shiitakev1.SliceState{Spec: read}}, nil
+}
+
+func portKind(ref string) int {
+	if strings.HasPrefix(ref, "dataset://") {
+		return 0
+	}
+	return 1
 }
 
 func keepUnset(spec, old *shiitakev1.SliceSpec) {
