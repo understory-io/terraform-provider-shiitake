@@ -23,8 +23,8 @@ type portModel struct {
 	Generation types.String `tfsdk:"generation"`
 }
 
-const graphRequirement = "Requires a shiitake-server that knows `SliceSpec.trigger` and `SliceSpec.ports`; " +
-	"an older one ignores them."
+const graphRequirement = "Deploy a shiitake-server that knows `SliceSpec.trigger` and `SliceSpec.ports` first: " +
+	"an older one drops them, and a declared block then shows a diff on every plan that no apply clears."
 
 func triggerSchema() schema.SingleNestedAttribute {
 	return schema.SingleNestedAttribute{
@@ -52,12 +52,15 @@ func triggerSchema() schema.SingleNestedAttribute {
 	}
 }
 
-func portsSchema() schema.ListNestedAttribute {
-	return schema.ListNestedAttribute{
+// portsSchema is a set because the server stores ports sorted by ref, not in
+// the order `shiitake generate` writes them; a list would never settle.
+func portsSchema() schema.SetNestedAttribute {
+	return schema.SetNestedAttribute{
 		MarkdownDescription: "The ports the slice produces, as `shiitake generate` writes them into the `ports` " +
 			"array of `.shiitake/registration.json`.\n\n" +
 			"Leaving it out means the slice does not declare them: nothing is sent and the server keeps what it " +
-			"already holds. An empty list declares that the slice produces none. " + graphRequirement,
+			"already holds. An empty set declares that the slice produces none. A port moving between two slices " +
+			"can fail the apply if the gaining slice registers first; a second apply settles it. " + graphRequirement,
 		Optional: true,
 		NestedObject: schema.NestedAttributeObject{
 			Attributes: map[string]schema.Attribute{
@@ -124,7 +127,7 @@ func portsToClient(ports *[]portModel) *[]shiitake.Port {
 	return &out
 }
 
-// portsFromClient reads unset as an empty list: the server returns a declared
+// portsFromClient reads unset as an empty set: the server returns a declared
 // "none" as unset, and the caller only refreshes ports that were declared.
 func portsFromClient(ports *[]shiitake.Port) *[]portModel {
 	out := []portModel{}
