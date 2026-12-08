@@ -38,7 +38,14 @@ type SliceSpec struct {
 	Env      map[string]string      `protobuf:"bytes,9,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The ClickHouse the server provisions for this slice. Unset on
 	// registration leaves what the server already holds; it is not a removal.
-	Clickhouse    *ClickHouseProvision `protobuf:"bytes,10,opt,name=clickhouse,proto3" json:"clickhouse,omitempty"`
+	Clickhouse *ClickHouseProvision `protobuf:"bytes,10,opt,name=clickhouse,proto3" json:"clickhouse,omitempty"`
+	// What makes the slice due and what it reads. Unset leaves what the server
+	// already holds, like `clickhouse`.
+	Trigger *ChangeTrigger `protobuf:"bytes,11,opt,name=trigger,proto3" json:"trigger,omitempty"`
+	// The ports the slice produces. Unset leaves what the server already holds;
+	// set with none declares that it produces none. On read, a slice with no
+	// ports returns it unset.
+	Ports         *DeclaredPorts `protobuf:"bytes,12,opt,name=ports,proto3" json:"ports,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -143,6 +150,20 @@ func (x *SliceSpec) GetClickhouse() *ClickHouseProvision {
 	return nil
 }
 
+func (x *SliceSpec) GetTrigger() *ChangeTrigger {
+	if x != nil {
+		return x.Trigger
+	}
+	return nil
+}
+
+func (x *SliceSpec) GetPorts() *DeclaredPorts {
+	if x != nil {
+		return x.Ports
+	}
+	return nil
+}
+
 // Names exactly as `shiitake generate` renders them; the server never re-derives them.
 type ClickHouseProvision struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
@@ -212,6 +233,189 @@ func (x *ClickHouseProvision) GetPublicDatabases() []string {
 	return nil
 }
 
+// As `shiitake generate` writes it into `.shiitake/registration.json`.
+type ChangeTrigger struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Trigger       string                 `protobuf:"bytes,1,opt,name=trigger,proto3" json:"trigger,omitempty"` // "schedule" | "change"
+	Runtime       string                 `protobuf:"bytes,2,opt,name=runtime,proto3" json:"runtime,omitempty"` // "container" | "views"
+	Inputs        []string               `protobuf:"bytes,3,rep,name=inputs,proto3" json:"inputs,omitempty"`   // dataset keys, e.g. "dataset://crm/companies"
+	Passive       []string               `protobuf:"bytes,4,rep,name=passive,proto3" json:"passive,omitempty"` // inputs read but never a reason to run
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeTrigger) Reset() {
+	*x = ChangeTrigger{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeTrigger) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeTrigger) ProtoMessage() {}
+
+func (x *ChangeTrigger) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeTrigger.ProtoReflect.Descriptor instead.
+func (*ChangeTrigger) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ChangeTrigger) GetTrigger() string {
+	if x != nil {
+		return x.Trigger
+	}
+	return ""
+}
+
+func (x *ChangeTrigger) GetRuntime() string {
+	if x != nil {
+		return x.Runtime
+	}
+	return ""
+}
+
+func (x *ChangeTrigger) GetInputs() []string {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+func (x *ChangeTrigger) GetPassive() []string {
+	if x != nil {
+		return x.Passive
+	}
+	return nil
+}
+
+// A message, not a bare repeated field, so "none" and "unset" differ. A
+// forwarder of `registration.json` wraps its `ports` array in this message.
+type DeclaredPorts struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ports         []*DeclaredPort        `protobuf:"bytes,1,rep,name=ports,proto3" json:"ports,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeclaredPorts) Reset() {
+	*x = DeclaredPorts{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeclaredPorts) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeclaredPorts) ProtoMessage() {}
+
+func (x *DeclaredPorts) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeclaredPorts.ProtoReflect.Descriptor instead.
+func (*DeclaredPorts) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *DeclaredPorts) GetPorts() []*DeclaredPort {
+	if x != nil {
+		return x.Ports
+	}
+	return nil
+}
+
+type DeclaredPort struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ref           string                 `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`               // "dataset://<domain>/<name>" or "bi://<domain>/<name>"
+	Database      string                 `protobuf:"bytes,2,opt,name=database,proto3" json:"database,omitempty"`     // "<domain>__<name>"
+	Access        string                 `protobuf:"bytes,3,opt,name=access,proto3" json:"access,omitempty"`         // "public" | "private"
+	Generation    string                 `protobuf:"bytes,4,opt,name=generation,proto3" json:"generation,omitempty"` // e.g. "v1"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeclaredPort) Reset() {
+	*x = DeclaredPort{}
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeclaredPort) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeclaredPort) ProtoMessage() {}
+
+func (x *DeclaredPort) ProtoReflect() protoreflect.Message {
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeclaredPort.ProtoReflect.Descriptor instead.
+func (*DeclaredPort) Descriptor() ([]byte, []int) {
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DeclaredPort) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
+func (x *DeclaredPort) GetDatabase() string {
+	if x != nil {
+		return x.Database
+	}
+	return ""
+}
+
+func (x *DeclaredPort) GetAccess() string {
+	if x != nil {
+		return x.Access
+	}
+	return ""
+}
+
+func (x *DeclaredPort) GetGeneration() string {
+	if x != nil {
+		return x.Generation
+	}
+	return ""
+}
+
 // Folded registry state for a slice.
 type SliceState struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -224,7 +428,7 @@ type SliceState struct {
 
 func (x *SliceState) Reset() {
 	*x = SliceState{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -236,7 +440,7 @@ func (x *SliceState) String() string {
 func (*SliceState) ProtoMessage() {}
 
 func (x *SliceState) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[2]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -249,7 +453,7 @@ func (x *SliceState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SliceState.ProtoReflect.Descriptor instead.
 func (*SliceState) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{2}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SliceState) GetSpec() *SliceSpec {
@@ -282,7 +486,7 @@ type RegisterSliceRequest struct {
 
 func (x *RegisterSliceRequest) Reset() {
 	*x = RegisterSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +498,7 @@ func (x *RegisterSliceRequest) String() string {
 func (*RegisterSliceRequest) ProtoMessage() {}
 
 func (x *RegisterSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[3]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -307,7 +511,7 @@ func (x *RegisterSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterSliceRequest.ProtoReflect.Descriptor instead.
 func (*RegisterSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{3}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RegisterSliceRequest) GetSpec() *SliceSpec {
@@ -326,7 +530,7 @@ type RegisterSliceResponse struct {
 
 func (x *RegisterSliceResponse) Reset() {
 	*x = RegisterSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -338,7 +542,7 @@ func (x *RegisterSliceResponse) String() string {
 func (*RegisterSliceResponse) ProtoMessage() {}
 
 func (x *RegisterSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[4]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +555,7 @@ func (x *RegisterSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterSliceResponse.ProtoReflect.Descriptor instead.
 func (*RegisterSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{4}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RegisterSliceResponse) GetName() string {
@@ -370,7 +574,7 @@ type GetSliceRequest struct {
 
 func (x *GetSliceRequest) Reset() {
 	*x = GetSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +586,7 @@ func (x *GetSliceRequest) String() string {
 func (*GetSliceRequest) ProtoMessage() {}
 
 func (x *GetSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[5]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,7 +599,7 @@ func (x *GetSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSliceRequest.ProtoReflect.Descriptor instead.
 func (*GetSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{5}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetSliceRequest) GetName() string {
@@ -415,7 +619,7 @@ type GetSliceResponse struct {
 
 func (x *GetSliceResponse) Reset() {
 	*x = GetSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +631,7 @@ func (x *GetSliceResponse) String() string {
 func (*GetSliceResponse) ProtoMessage() {}
 
 func (x *GetSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[6]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -440,7 +644,7 @@ func (x *GetSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSliceResponse.ProtoReflect.Descriptor instead.
 func (*GetSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{6}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetSliceResponse) GetFound() bool {
@@ -465,7 +669,7 @@ type ListSlicesRequest struct {
 
 func (x *ListSlicesRequest) Reset() {
 	*x = ListSlicesRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -477,7 +681,7 @@ func (x *ListSlicesRequest) String() string {
 func (*ListSlicesRequest) ProtoMessage() {}
 
 func (x *ListSlicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[7]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -490,7 +694,7 @@ func (x *ListSlicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSlicesRequest.ProtoReflect.Descriptor instead.
 func (*ListSlicesRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{7}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{10}
 }
 
 type ListSlicesResponse struct {
@@ -502,7 +706,7 @@ type ListSlicesResponse struct {
 
 func (x *ListSlicesResponse) Reset() {
 	*x = ListSlicesResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -514,7 +718,7 @@ func (x *ListSlicesResponse) String() string {
 func (*ListSlicesResponse) ProtoMessage() {}
 
 func (x *ListSlicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[8]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -527,7 +731,7 @@ func (x *ListSlicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSlicesResponse.ProtoReflect.Descriptor instead.
 func (*ListSlicesResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{8}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListSlicesResponse) GetSlices() []*SliceState {
@@ -547,7 +751,7 @@ type DisableSliceRequest struct {
 
 func (x *DisableSliceRequest) Reset() {
 	*x = DisableSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -559,7 +763,7 @@ func (x *DisableSliceRequest) String() string {
 func (*DisableSliceRequest) ProtoMessage() {}
 
 func (x *DisableSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[9]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -572,7 +776,7 @@ func (x *DisableSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableSliceRequest.ProtoReflect.Descriptor instead.
 func (*DisableSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{9}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DisableSliceRequest) GetName() string {
@@ -590,7 +794,7 @@ type DisableSliceResponse struct {
 
 func (x *DisableSliceResponse) Reset() {
 	*x = DisableSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +806,7 @@ func (x *DisableSliceResponse) String() string {
 func (*DisableSliceResponse) ProtoMessage() {}
 
 func (x *DisableSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[10]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +819,7 @@ func (x *DisableSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableSliceResponse.ProtoReflect.Descriptor instead.
 func (*DisableSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{10}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{13}
 }
 
 // Retire a slice that's gone from its workspace (stops scheduling + marks
@@ -629,7 +833,7 @@ type PruneSliceRequest struct {
 
 func (x *PruneSliceRequest) Reset() {
 	*x = PruneSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -641,7 +845,7 @@ func (x *PruneSliceRequest) String() string {
 func (*PruneSliceRequest) ProtoMessage() {}
 
 func (x *PruneSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[11]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -654,7 +858,7 @@ func (x *PruneSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneSliceRequest.ProtoReflect.Descriptor instead.
 func (*PruneSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{11}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PruneSliceRequest) GetName() string {
@@ -672,7 +876,7 @@ type PruneSliceResponse struct {
 
 func (x *PruneSliceResponse) Reset() {
 	*x = PruneSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -684,7 +888,7 @@ func (x *PruneSliceResponse) String() string {
 func (*PruneSliceResponse) ProtoMessage() {}
 
 func (x *PruneSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[12]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -697,7 +901,7 @@ func (x *PruneSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneSliceResponse.ProtoReflect.Descriptor instead.
 func (*PruneSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{12}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{15}
 }
 
 // Declarative reconcile for one project/workspace: upsert every slice in
@@ -714,7 +918,7 @@ type SyncWorkspaceRequest struct {
 
 func (x *SyncWorkspaceRequest) Reset() {
 	*x = SyncWorkspaceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -726,7 +930,7 @@ func (x *SyncWorkspaceRequest) String() string {
 func (*SyncWorkspaceRequest) ProtoMessage() {}
 
 func (x *SyncWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[13]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -739,7 +943,7 @@ func (x *SyncWorkspaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*SyncWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{13}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SyncWorkspaceRequest) GetProject() string {
@@ -767,7 +971,7 @@ type SyncWorkspaceResponse struct {
 
 func (x *SyncWorkspaceResponse) Reset() {
 	*x = SyncWorkspaceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[14]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -779,7 +983,7 @@ func (x *SyncWorkspaceResponse) String() string {
 func (*SyncWorkspaceResponse) ProtoMessage() {}
 
 func (x *SyncWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[14]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -792,7 +996,7 @@ func (x *SyncWorkspaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*SyncWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{14}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SyncWorkspaceResponse) GetRegistered() []string {
@@ -868,7 +1072,7 @@ type TriggerSliceRequest struct {
 
 func (x *TriggerSliceRequest) Reset() {
 	*x = TriggerSliceRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[15]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -880,7 +1084,7 @@ func (x *TriggerSliceRequest) String() string {
 func (*TriggerSliceRequest) ProtoMessage() {}
 
 func (x *TriggerSliceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[15]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -893,7 +1097,7 @@ func (x *TriggerSliceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TriggerSliceRequest.ProtoReflect.Descriptor instead.
 func (*TriggerSliceRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{15}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *TriggerSliceRequest) GetName() string {
@@ -937,7 +1141,7 @@ type TriggerSliceResponse struct {
 
 func (x *TriggerSliceResponse) Reset() {
 	*x = TriggerSliceResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[16]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1153,7 @@ func (x *TriggerSliceResponse) String() string {
 func (*TriggerSliceResponse) ProtoMessage() {}
 
 func (x *TriggerSliceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[16]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1166,7 @@ func (x *TriggerSliceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TriggerSliceResponse.ProtoReflect.Descriptor instead.
 func (*TriggerSliceResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{16}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *TriggerSliceResponse) GetLaunched() bool {
@@ -992,7 +1196,7 @@ type DatasetVersion struct {
 
 func (x *DatasetVersion) Reset() {
 	*x = DatasetVersion{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[17]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1004,7 +1208,7 @@ func (x *DatasetVersion) String() string {
 func (*DatasetVersion) ProtoMessage() {}
 
 func (x *DatasetVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[17]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1017,7 +1221,7 @@ func (x *DatasetVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DatasetVersion.ProtoReflect.Descriptor instead.
 func (*DatasetVersion) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{17}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DatasetVersion) GetGeneration() string {
@@ -1058,7 +1262,7 @@ type GetDatasetVersionsRequest struct {
 
 func (x *GetDatasetVersionsRequest) Reset() {
 	*x = GetDatasetVersionsRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[18]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1070,7 +1274,7 @@ func (x *GetDatasetVersionsRequest) String() string {
 func (*GetDatasetVersionsRequest) ProtoMessage() {}
 
 func (x *GetDatasetVersionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[18]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1083,7 +1287,7 @@ func (x *GetDatasetVersionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDatasetVersionsRequest.ProtoReflect.Descriptor instead.
 func (*GetDatasetVersionsRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{18}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetDatasetVersionsRequest) GetKeys() []string {
@@ -1104,7 +1308,7 @@ type KnownDatasetVersion struct {
 
 func (x *KnownDatasetVersion) Reset() {
 	*x = KnownDatasetVersion{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[19]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1116,7 +1320,7 @@ func (x *KnownDatasetVersion) String() string {
 func (*KnownDatasetVersion) ProtoMessage() {}
 
 func (x *KnownDatasetVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[19]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1129,7 +1333,7 @@ func (x *KnownDatasetVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnownDatasetVersion.ProtoReflect.Descriptor instead.
 func (*KnownDatasetVersion) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{19}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *KnownDatasetVersion) GetKey() string {
@@ -1163,7 +1367,7 @@ type GetDatasetVersionsResponse struct {
 
 func (x *GetDatasetVersionsResponse) Reset() {
 	*x = GetDatasetVersionsResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[20]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1175,7 +1379,7 @@ func (x *GetDatasetVersionsResponse) String() string {
 func (*GetDatasetVersionsResponse) ProtoMessage() {}
 
 func (x *GetDatasetVersionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[20]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1188,7 +1392,7 @@ func (x *GetDatasetVersionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDatasetVersionsResponse.ProtoReflect.Descriptor instead.
 func (*GetDatasetVersionsResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{20}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetDatasetVersionsResponse) GetVersions() []*KnownDatasetVersion {
@@ -1214,7 +1418,7 @@ type RunInput struct {
 
 func (x *RunInput) Reset() {
 	*x = RunInput{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[21]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1226,7 +1430,7 @@ func (x *RunInput) String() string {
 func (*RunInput) ProtoMessage() {}
 
 func (x *RunInput) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[21]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1239,7 +1443,7 @@ func (x *RunInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunInput.ProtoReflect.Descriptor instead.
 func (*RunInput) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{21}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RunInput) GetKey() string {
@@ -1299,7 +1503,7 @@ type RunOutput struct {
 
 func (x *RunOutput) Reset() {
 	*x = RunOutput{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[22]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1515,7 @@ func (x *RunOutput) String() string {
 func (*RunOutput) ProtoMessage() {}
 
 func (x *RunOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[22]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1528,7 @@ func (x *RunOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunOutput.ProtoReflect.Descriptor instead.
 func (*RunOutput) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{22}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RunOutput) GetKey() string {
@@ -1420,7 +1624,7 @@ type ReportRunDatasetsRequest struct {
 
 func (x *ReportRunDatasetsRequest) Reset() {
 	*x = ReportRunDatasetsRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[23]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1432,7 +1636,7 @@ func (x *ReportRunDatasetsRequest) String() string {
 func (*ReportRunDatasetsRequest) ProtoMessage() {}
 
 func (x *ReportRunDatasetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[23]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1445,7 +1649,7 @@ func (x *ReportRunDatasetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportRunDatasetsRequest.ProtoReflect.Descriptor instead.
 func (*ReportRunDatasetsRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{23}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ReportRunDatasetsRequest) GetSlice() string {
@@ -1507,7 +1711,7 @@ type ReportRunDatasetsResponse struct {
 
 func (x *ReportRunDatasetsResponse) Reset() {
 	*x = ReportRunDatasetsResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[24]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1519,7 +1723,7 @@ func (x *ReportRunDatasetsResponse) String() string {
 func (*ReportRunDatasetsResponse) ProtoMessage() {}
 
 func (x *ReportRunDatasetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[24]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1532,7 +1736,7 @@ func (x *ReportRunDatasetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportRunDatasetsResponse.ProtoReflect.Descriptor instead.
 func (*ReportRunDatasetsResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{24}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ReportRunDatasetsResponse) GetRunNumber() int64 {
@@ -1554,7 +1758,7 @@ type ListEvaluationsRequest struct {
 
 func (x *ListEvaluationsRequest) Reset() {
 	*x = ListEvaluationsRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[25]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1566,7 +1770,7 @@ func (x *ListEvaluationsRequest) String() string {
 func (*ListEvaluationsRequest) ProtoMessage() {}
 
 func (x *ListEvaluationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[25]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1579,7 +1783,7 @@ func (x *ListEvaluationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEvaluationsRequest.ProtoReflect.Descriptor instead.
 func (*ListEvaluationsRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{25}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListEvaluationsRequest) GetSlice() string {
@@ -1614,7 +1818,7 @@ type EvaluatedInput struct {
 
 func (x *EvaluatedInput) Reset() {
 	*x = EvaluatedInput{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[26]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1626,7 +1830,7 @@ func (x *EvaluatedInput) String() string {
 func (*EvaluatedInput) ProtoMessage() {}
 
 func (x *EvaluatedInput) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[26]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1639,7 +1843,7 @@ func (x *EvaluatedInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluatedInput.ProtoReflect.Descriptor instead.
 func (*EvaluatedInput) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{26}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *EvaluatedInput) GetKey() string {
@@ -1704,7 +1908,7 @@ type Evaluation struct {
 
 func (x *Evaluation) Reset() {
 	*x = Evaluation{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[27]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1716,7 +1920,7 @@ func (x *Evaluation) String() string {
 func (*Evaluation) ProtoMessage() {}
 
 func (x *Evaluation) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[27]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1729,7 +1933,7 @@ func (x *Evaluation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Evaluation.ProtoReflect.Descriptor instead.
 func (*Evaluation) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{27}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *Evaluation) GetId() int64 {
@@ -1804,7 +2008,7 @@ type ListEvaluationsResponse struct {
 
 func (x *ListEvaluationsResponse) Reset() {
 	*x = ListEvaluationsResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[28]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1816,7 +2020,7 @@ func (x *ListEvaluationsResponse) String() string {
 func (*ListEvaluationsResponse) ProtoMessage() {}
 
 func (x *ListEvaluationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[28]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1829,7 +2033,7 @@ func (x *ListEvaluationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEvaluationsResponse.ProtoReflect.Descriptor instead.
 func (*ListEvaluationsResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{28}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListEvaluationsResponse) GetEvaluations() []*Evaluation {
@@ -1849,7 +2053,7 @@ type RepublishEventsRequest struct {
 
 func (x *RepublishEventsRequest) Reset() {
 	*x = RepublishEventsRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[29]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1861,7 +2065,7 @@ func (x *RepublishEventsRequest) String() string {
 func (*RepublishEventsRequest) ProtoMessage() {}
 
 func (x *RepublishEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[29]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1874,7 +2078,7 @@ func (x *RepublishEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepublishEventsRequest.ProtoReflect.Descriptor instead.
 func (*RepublishEventsRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{29}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *RepublishEventsRequest) GetConfirm() bool {
@@ -1896,7 +2100,7 @@ type RepublishEventsResponse struct {
 
 func (x *RepublishEventsResponse) Reset() {
 	*x = RepublishEventsResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[30]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +2112,7 @@ func (x *RepublishEventsResponse) String() string {
 func (*RepublishEventsResponse) ProtoMessage() {}
 
 func (x *RepublishEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[30]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2125,7 @@ func (x *RepublishEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepublishEventsResponse.ProtoReflect.Descriptor instead.
 func (*RepublishEventsResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{30}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RepublishEventsResponse) GetRows() uint64 {
@@ -1968,7 +2172,7 @@ type RedriveEventsRequest struct {
 
 func (x *RedriveEventsRequest) Reset() {
 	*x = RedriveEventsRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[31]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1980,7 +2184,7 @@ func (x *RedriveEventsRequest) String() string {
 func (*RedriveEventsRequest) ProtoMessage() {}
 
 func (x *RedriveEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[31]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1993,7 +2197,7 @@ func (x *RedriveEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedriveEventsRequest.ProtoReflect.Descriptor instead.
 func (*RedriveEventsRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{31}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RedriveEventsRequest) GetSeqs() []int64 {
@@ -2064,7 +2268,7 @@ type RedriveEventsResponse struct {
 
 func (x *RedriveEventsResponse) Reset() {
 	*x = RedriveEventsResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[32]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2076,7 +2280,7 @@ func (x *RedriveEventsResponse) String() string {
 func (*RedriveEventsResponse) ProtoMessage() {}
 
 func (x *RedriveEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[32]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2089,7 +2293,7 @@ func (x *RedriveEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedriveEventsResponse.ProtoReflect.Descriptor instead.
 func (*RedriveEventsResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{32}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *RedriveEventsResponse) GetRows() []*FailedEventRow {
@@ -2128,7 +2332,7 @@ type FailedEventRow struct {
 
 func (x *FailedEventRow) Reset() {
 	*x = FailedEventRow{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[33]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2140,7 +2344,7 @@ func (x *FailedEventRow) String() string {
 func (*FailedEventRow) ProtoMessage() {}
 
 func (x *FailedEventRow) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[33]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2153,7 +2357,7 @@ func (x *FailedEventRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailedEventRow.ProtoReflect.Descriptor instead.
 func (*FailedEventRow) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{33}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *FailedEventRow) GetSeq() int64 {
@@ -2213,7 +2417,7 @@ type SnapshotSlicesRequest struct {
 
 func (x *SnapshotSlicesRequest) Reset() {
 	*x = SnapshotSlicesRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[34]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2225,7 +2429,7 @@ func (x *SnapshotSlicesRequest) String() string {
 func (*SnapshotSlicesRequest) ProtoMessage() {}
 
 func (x *SnapshotSlicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[34]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2238,7 +2442,7 @@ func (x *SnapshotSlicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotSlicesRequest.ProtoReflect.Descriptor instead.
 func (*SnapshotSlicesRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{34}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{37}
 }
 
 type SnapshotSlicesResponse struct {
@@ -2251,7 +2455,7 @@ type SnapshotSlicesResponse struct {
 
 func (x *SnapshotSlicesResponse) Reset() {
 	*x = SnapshotSlicesResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[35]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2263,7 +2467,7 @@ func (x *SnapshotSlicesResponse) String() string {
 func (*SnapshotSlicesResponse) ProtoMessage() {}
 
 func (x *SnapshotSlicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[35]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2276,7 +2480,7 @@ func (x *SnapshotSlicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotSlicesResponse.ProtoReflect.Descriptor instead.
 func (*SnapshotSlicesResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{35}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SnapshotSlicesResponse) GetSlices() uint64 {
@@ -2304,7 +2508,7 @@ type ListSliceRunsRequest struct {
 
 func (x *ListSliceRunsRequest) Reset() {
 	*x = ListSliceRunsRequest{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[36]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2316,7 +2520,7 @@ func (x *ListSliceRunsRequest) String() string {
 func (*ListSliceRunsRequest) ProtoMessage() {}
 
 func (x *ListSliceRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[36]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2329,7 +2533,7 @@ func (x *ListSliceRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSliceRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListSliceRunsRequest) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{36}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListSliceRunsRequest) GetName() string {
@@ -2363,7 +2567,7 @@ type SliceRunRecord struct {
 
 func (x *SliceRunRecord) Reset() {
 	*x = SliceRunRecord{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[37]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2375,7 +2579,7 @@ func (x *SliceRunRecord) String() string {
 func (*SliceRunRecord) ProtoMessage() {}
 
 func (x *SliceRunRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[37]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2388,7 +2592,7 @@ func (x *SliceRunRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SliceRunRecord.ProtoReflect.Descriptor instead.
 func (*SliceRunRecord) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{37}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SliceRunRecord) GetNumber() int64 {
@@ -2449,7 +2653,7 @@ type ListSliceRunsResponse struct {
 
 func (x *ListSliceRunsResponse) Reset() {
 	*x = ListSliceRunsResponse{}
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[38]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2461,7 +2665,7 @@ func (x *ListSliceRunsResponse) String() string {
 func (*ListSliceRunsResponse) ProtoMessage() {}
 
 func (x *ListSliceRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shiitake_v1_schedule_proto_msgTypes[38]
+	mi := &file_shiitake_v1_schedule_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2474,7 +2678,7 @@ func (x *ListSliceRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSliceRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListSliceRunsResponse) Descriptor() ([]byte, []int) {
-	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{38}
+	return file_shiitake_v1_schedule_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListSliceRunsResponse) GetRuns() []*SliceRunRecord {
@@ -2488,7 +2692,7 @@ var File_shiitake_v1_schedule_proto protoreflect.FileDescriptor
 
 const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"\n" +
-	"\x1ashiitake/v1/schedule.proto\x12\vshiitake.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe8\x02\n" +
+	"\x1ashiitake/v1/schedule.proto\x12\vshiitake.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd0\x03\n" +
 	"\tSliceSpec\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x12\n" +
@@ -2502,7 +2706,9 @@ const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"\n" +
 	"clickhouse\x18\n" +
 	" \x01(\v2 .shiitake.v1.ClickHouseProvisionR\n" +
-	"clickhouse\x1a6\n" +
+	"clickhouse\x124\n" +
+	"\atrigger\x18\v \x01(\v2\x1a.shiitake.v1.ChangeTriggerR\atrigger\x120\n" +
+	"\x05ports\x18\f \x01(\v2\x1a.shiitake.v1.DeclaredPortsR\x05ports\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x88\x01\n" +
@@ -2510,7 +2716,21 @@ const file_shiitake_v1_schedule_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\tR\x04user\x12\x1c\n" +
 	"\tdatabases\x18\x02 \x03(\tR\tdatabases\x12\x14\n" +
 	"\x05reads\x18\x03 \x03(\tR\x05reads\x12)\n" +
-	"\x10public_databases\x18\x04 \x03(\tR\x0fpublicDatabases\"j\n" +
+	"\x10public_databases\x18\x04 \x03(\tR\x0fpublicDatabases\"u\n" +
+	"\rChangeTrigger\x12\x18\n" +
+	"\atrigger\x18\x01 \x01(\tR\atrigger\x12\x18\n" +
+	"\aruntime\x18\x02 \x01(\tR\aruntime\x12\x16\n" +
+	"\x06inputs\x18\x03 \x03(\tR\x06inputs\x12\x18\n" +
+	"\apassive\x18\x04 \x03(\tR\apassive\"@\n" +
+	"\rDeclaredPorts\x12/\n" +
+	"\x05ports\x18\x01 \x03(\v2\x19.shiitake.v1.DeclaredPortR\x05ports\"t\n" +
+	"\fDeclaredPort\x12\x10\n" +
+	"\x03ref\x18\x01 \x01(\tR\x03ref\x12\x1a\n" +
+	"\bdatabase\x18\x02 \x01(\tR\bdatabase\x12\x16\n" +
+	"\x06access\x18\x03 \x01(\tR\x06access\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x04 \x01(\tR\n" +
+	"generation\"j\n" +
 	"\n" +
 	"SliceState\x12*\n" +
 	"\x04spec\x18\x01 \x01(\v2\x16.shiitake.v1.SliceSpecR\x04spec\x12\x18\n" +
@@ -2714,111 +2934,117 @@ func file_shiitake_v1_schedule_proto_rawDescGZIP() []byte {
 	return file_shiitake_v1_schedule_proto_rawDescData
 }
 
-var file_shiitake_v1_schedule_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_shiitake_v1_schedule_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_shiitake_v1_schedule_proto_goTypes = []any{
 	(*SliceSpec)(nil),                  // 0: shiitake.v1.SliceSpec
 	(*ClickHouseProvision)(nil),        // 1: shiitake.v1.ClickHouseProvision
-	(*SliceState)(nil),                 // 2: shiitake.v1.SliceState
-	(*RegisterSliceRequest)(nil),       // 3: shiitake.v1.RegisterSliceRequest
-	(*RegisterSliceResponse)(nil),      // 4: shiitake.v1.RegisterSliceResponse
-	(*GetSliceRequest)(nil),            // 5: shiitake.v1.GetSliceRequest
-	(*GetSliceResponse)(nil),           // 6: shiitake.v1.GetSliceResponse
-	(*ListSlicesRequest)(nil),          // 7: shiitake.v1.ListSlicesRequest
-	(*ListSlicesResponse)(nil),         // 8: shiitake.v1.ListSlicesResponse
-	(*DisableSliceRequest)(nil),        // 9: shiitake.v1.DisableSliceRequest
-	(*DisableSliceResponse)(nil),       // 10: shiitake.v1.DisableSliceResponse
-	(*PruneSliceRequest)(nil),          // 11: shiitake.v1.PruneSliceRequest
-	(*PruneSliceResponse)(nil),         // 12: shiitake.v1.PruneSliceResponse
-	(*SyncWorkspaceRequest)(nil),       // 13: shiitake.v1.SyncWorkspaceRequest
-	(*SyncWorkspaceResponse)(nil),      // 14: shiitake.v1.SyncWorkspaceResponse
-	(*TriggerSliceRequest)(nil),        // 15: shiitake.v1.TriggerSliceRequest
-	(*TriggerSliceResponse)(nil),       // 16: shiitake.v1.TriggerSliceResponse
-	(*DatasetVersion)(nil),             // 17: shiitake.v1.DatasetVersion
-	(*GetDatasetVersionsRequest)(nil),  // 18: shiitake.v1.GetDatasetVersionsRequest
-	(*KnownDatasetVersion)(nil),        // 19: shiitake.v1.KnownDatasetVersion
-	(*GetDatasetVersionsResponse)(nil), // 20: shiitake.v1.GetDatasetVersionsResponse
-	(*RunInput)(nil),                   // 21: shiitake.v1.RunInput
-	(*RunOutput)(nil),                  // 22: shiitake.v1.RunOutput
-	(*ReportRunDatasetsRequest)(nil),   // 23: shiitake.v1.ReportRunDatasetsRequest
-	(*ReportRunDatasetsResponse)(nil),  // 24: shiitake.v1.ReportRunDatasetsResponse
-	(*ListEvaluationsRequest)(nil),     // 25: shiitake.v1.ListEvaluationsRequest
-	(*EvaluatedInput)(nil),             // 26: shiitake.v1.EvaluatedInput
-	(*Evaluation)(nil),                 // 27: shiitake.v1.Evaluation
-	(*ListEvaluationsResponse)(nil),    // 28: shiitake.v1.ListEvaluationsResponse
-	(*RepublishEventsRequest)(nil),     // 29: shiitake.v1.RepublishEventsRequest
-	(*RepublishEventsResponse)(nil),    // 30: shiitake.v1.RepublishEventsResponse
-	(*RedriveEventsRequest)(nil),       // 31: shiitake.v1.RedriveEventsRequest
-	(*RedriveEventsResponse)(nil),      // 32: shiitake.v1.RedriveEventsResponse
-	(*FailedEventRow)(nil),             // 33: shiitake.v1.FailedEventRow
-	(*SnapshotSlicesRequest)(nil),      // 34: shiitake.v1.SnapshotSlicesRequest
-	(*SnapshotSlicesResponse)(nil),     // 35: shiitake.v1.SnapshotSlicesResponse
-	(*ListSliceRunsRequest)(nil),       // 36: shiitake.v1.ListSliceRunsRequest
-	(*SliceRunRecord)(nil),             // 37: shiitake.v1.SliceRunRecord
-	(*ListSliceRunsResponse)(nil),      // 38: shiitake.v1.ListSliceRunsResponse
-	nil,                                // 39: shiitake.v1.SliceSpec.EnvEntry
-	(*timestamppb.Timestamp)(nil),      // 40: google.protobuf.Timestamp
+	(*ChangeTrigger)(nil),              // 2: shiitake.v1.ChangeTrigger
+	(*DeclaredPorts)(nil),              // 3: shiitake.v1.DeclaredPorts
+	(*DeclaredPort)(nil),               // 4: shiitake.v1.DeclaredPort
+	(*SliceState)(nil),                 // 5: shiitake.v1.SliceState
+	(*RegisterSliceRequest)(nil),       // 6: shiitake.v1.RegisterSliceRequest
+	(*RegisterSliceResponse)(nil),      // 7: shiitake.v1.RegisterSliceResponse
+	(*GetSliceRequest)(nil),            // 8: shiitake.v1.GetSliceRequest
+	(*GetSliceResponse)(nil),           // 9: shiitake.v1.GetSliceResponse
+	(*ListSlicesRequest)(nil),          // 10: shiitake.v1.ListSlicesRequest
+	(*ListSlicesResponse)(nil),         // 11: shiitake.v1.ListSlicesResponse
+	(*DisableSliceRequest)(nil),        // 12: shiitake.v1.DisableSliceRequest
+	(*DisableSliceResponse)(nil),       // 13: shiitake.v1.DisableSliceResponse
+	(*PruneSliceRequest)(nil),          // 14: shiitake.v1.PruneSliceRequest
+	(*PruneSliceResponse)(nil),         // 15: shiitake.v1.PruneSliceResponse
+	(*SyncWorkspaceRequest)(nil),       // 16: shiitake.v1.SyncWorkspaceRequest
+	(*SyncWorkspaceResponse)(nil),      // 17: shiitake.v1.SyncWorkspaceResponse
+	(*TriggerSliceRequest)(nil),        // 18: shiitake.v1.TriggerSliceRequest
+	(*TriggerSliceResponse)(nil),       // 19: shiitake.v1.TriggerSliceResponse
+	(*DatasetVersion)(nil),             // 20: shiitake.v1.DatasetVersion
+	(*GetDatasetVersionsRequest)(nil),  // 21: shiitake.v1.GetDatasetVersionsRequest
+	(*KnownDatasetVersion)(nil),        // 22: shiitake.v1.KnownDatasetVersion
+	(*GetDatasetVersionsResponse)(nil), // 23: shiitake.v1.GetDatasetVersionsResponse
+	(*RunInput)(nil),                   // 24: shiitake.v1.RunInput
+	(*RunOutput)(nil),                  // 25: shiitake.v1.RunOutput
+	(*ReportRunDatasetsRequest)(nil),   // 26: shiitake.v1.ReportRunDatasetsRequest
+	(*ReportRunDatasetsResponse)(nil),  // 27: shiitake.v1.ReportRunDatasetsResponse
+	(*ListEvaluationsRequest)(nil),     // 28: shiitake.v1.ListEvaluationsRequest
+	(*EvaluatedInput)(nil),             // 29: shiitake.v1.EvaluatedInput
+	(*Evaluation)(nil),                 // 30: shiitake.v1.Evaluation
+	(*ListEvaluationsResponse)(nil),    // 31: shiitake.v1.ListEvaluationsResponse
+	(*RepublishEventsRequest)(nil),     // 32: shiitake.v1.RepublishEventsRequest
+	(*RepublishEventsResponse)(nil),    // 33: shiitake.v1.RepublishEventsResponse
+	(*RedriveEventsRequest)(nil),       // 34: shiitake.v1.RedriveEventsRequest
+	(*RedriveEventsResponse)(nil),      // 35: shiitake.v1.RedriveEventsResponse
+	(*FailedEventRow)(nil),             // 36: shiitake.v1.FailedEventRow
+	(*SnapshotSlicesRequest)(nil),      // 37: shiitake.v1.SnapshotSlicesRequest
+	(*SnapshotSlicesResponse)(nil),     // 38: shiitake.v1.SnapshotSlicesResponse
+	(*ListSliceRunsRequest)(nil),       // 39: shiitake.v1.ListSliceRunsRequest
+	(*SliceRunRecord)(nil),             // 40: shiitake.v1.SliceRunRecord
+	(*ListSliceRunsResponse)(nil),      // 41: shiitake.v1.ListSliceRunsResponse
+	nil,                                // 42: shiitake.v1.SliceSpec.EnvEntry
+	(*timestamppb.Timestamp)(nil),      // 43: google.protobuf.Timestamp
 }
 var file_shiitake_v1_schedule_proto_depIdxs = []int32{
-	39, // 0: shiitake.v1.SliceSpec.env:type_name -> shiitake.v1.SliceSpec.EnvEntry
+	42, // 0: shiitake.v1.SliceSpec.env:type_name -> shiitake.v1.SliceSpec.EnvEntry
 	1,  // 1: shiitake.v1.SliceSpec.clickhouse:type_name -> shiitake.v1.ClickHouseProvision
-	0,  // 2: shiitake.v1.SliceState.spec:type_name -> shiitake.v1.SliceSpec
-	0,  // 3: shiitake.v1.RegisterSliceRequest.spec:type_name -> shiitake.v1.SliceSpec
-	2,  // 4: shiitake.v1.GetSliceResponse.state:type_name -> shiitake.v1.SliceState
-	2,  // 5: shiitake.v1.ListSlicesResponse.slices:type_name -> shiitake.v1.SliceState
-	0,  // 6: shiitake.v1.SyncWorkspaceRequest.slices:type_name -> shiitake.v1.SliceSpec
-	17, // 7: shiitake.v1.KnownDatasetVersion.version:type_name -> shiitake.v1.DatasetVersion
-	40, // 8: shiitake.v1.KnownDatasetVersion.as_of:type_name -> google.protobuf.Timestamp
-	19, // 9: shiitake.v1.GetDatasetVersionsResponse.versions:type_name -> shiitake.v1.KnownDatasetVersion
-	17, // 10: shiitake.v1.RunInput.version:type_name -> shiitake.v1.DatasetVersion
-	40, // 11: shiitake.v1.RunInput.as_of:type_name -> google.protobuf.Timestamp
-	21, // 12: shiitake.v1.ReportRunDatasetsRequest.inputs:type_name -> shiitake.v1.RunInput
-	22, // 13: shiitake.v1.ReportRunDatasetsRequest.outputs:type_name -> shiitake.v1.RunOutput
-	17, // 14: shiitake.v1.EvaluatedInput.handled:type_name -> shiitake.v1.DatasetVersion
-	17, // 15: shiitake.v1.EvaluatedInput.current:type_name -> shiitake.v1.DatasetVersion
-	40, // 16: shiitake.v1.EvaluatedInput.as_of:type_name -> google.protobuf.Timestamp
-	40, // 17: shiitake.v1.Evaluation.evaluated_at:type_name -> google.protobuf.Timestamp
-	40, // 18: shiitake.v1.Evaluation.last_evaluated_at:type_name -> google.protobuf.Timestamp
-	26, // 19: shiitake.v1.Evaluation.inputs:type_name -> shiitake.v1.EvaluatedInput
-	27, // 20: shiitake.v1.ListEvaluationsResponse.evaluations:type_name -> shiitake.v1.Evaluation
-	33, // 21: shiitake.v1.RedriveEventsResponse.rows:type_name -> shiitake.v1.FailedEventRow
-	40, // 22: shiitake.v1.FailedEventRow.failed_at:type_name -> google.protobuf.Timestamp
-	40, // 23: shiitake.v1.SliceRunRecord.requested_at:type_name -> google.protobuf.Timestamp
-	40, // 24: shiitake.v1.SliceRunRecord.launched_at:type_name -> google.protobuf.Timestamp
-	40, // 25: shiitake.v1.SliceRunRecord.finished_at:type_name -> google.protobuf.Timestamp
-	37, // 26: shiitake.v1.ListSliceRunsResponse.runs:type_name -> shiitake.v1.SliceRunRecord
-	3,  // 27: shiitake.v1.ScheduleService.RegisterSlice:input_type -> shiitake.v1.RegisterSliceRequest
-	5,  // 28: shiitake.v1.ScheduleService.GetSlice:input_type -> shiitake.v1.GetSliceRequest
-	7,  // 29: shiitake.v1.ScheduleService.ListSlices:input_type -> shiitake.v1.ListSlicesRequest
-	9,  // 30: shiitake.v1.ScheduleService.DisableSlice:input_type -> shiitake.v1.DisableSliceRequest
-	11, // 31: shiitake.v1.ScheduleService.PruneSlice:input_type -> shiitake.v1.PruneSliceRequest
-	13, // 32: shiitake.v1.ScheduleService.SyncWorkspace:input_type -> shiitake.v1.SyncWorkspaceRequest
-	15, // 33: shiitake.v1.ScheduleService.TriggerSlice:input_type -> shiitake.v1.TriggerSliceRequest
-	36, // 34: shiitake.v1.ScheduleService.ListSliceRuns:input_type -> shiitake.v1.ListSliceRunsRequest
-	29, // 35: shiitake.v1.ScheduleService.RepublishEvents:input_type -> shiitake.v1.RepublishEventsRequest
-	31, // 36: shiitake.v1.ScheduleService.RedriveEvents:input_type -> shiitake.v1.RedriveEventsRequest
-	34, // 37: shiitake.v1.ScheduleService.SnapshotSlices:input_type -> shiitake.v1.SnapshotSlicesRequest
-	18, // 38: shiitake.v1.ScheduleService.GetDatasetVersions:input_type -> shiitake.v1.GetDatasetVersionsRequest
-	23, // 39: shiitake.v1.ScheduleService.ReportRunDatasets:input_type -> shiitake.v1.ReportRunDatasetsRequest
-	25, // 40: shiitake.v1.ScheduleService.ListEvaluations:input_type -> shiitake.v1.ListEvaluationsRequest
-	4,  // 41: shiitake.v1.ScheduleService.RegisterSlice:output_type -> shiitake.v1.RegisterSliceResponse
-	6,  // 42: shiitake.v1.ScheduleService.GetSlice:output_type -> shiitake.v1.GetSliceResponse
-	8,  // 43: shiitake.v1.ScheduleService.ListSlices:output_type -> shiitake.v1.ListSlicesResponse
-	10, // 44: shiitake.v1.ScheduleService.DisableSlice:output_type -> shiitake.v1.DisableSliceResponse
-	12, // 45: shiitake.v1.ScheduleService.PruneSlice:output_type -> shiitake.v1.PruneSliceResponse
-	14, // 46: shiitake.v1.ScheduleService.SyncWorkspace:output_type -> shiitake.v1.SyncWorkspaceResponse
-	16, // 47: shiitake.v1.ScheduleService.TriggerSlice:output_type -> shiitake.v1.TriggerSliceResponse
-	38, // 48: shiitake.v1.ScheduleService.ListSliceRuns:output_type -> shiitake.v1.ListSliceRunsResponse
-	30, // 49: shiitake.v1.ScheduleService.RepublishEvents:output_type -> shiitake.v1.RepublishEventsResponse
-	32, // 50: shiitake.v1.ScheduleService.RedriveEvents:output_type -> shiitake.v1.RedriveEventsResponse
-	35, // 51: shiitake.v1.ScheduleService.SnapshotSlices:output_type -> shiitake.v1.SnapshotSlicesResponse
-	20, // 52: shiitake.v1.ScheduleService.GetDatasetVersions:output_type -> shiitake.v1.GetDatasetVersionsResponse
-	24, // 53: shiitake.v1.ScheduleService.ReportRunDatasets:output_type -> shiitake.v1.ReportRunDatasetsResponse
-	28, // 54: shiitake.v1.ScheduleService.ListEvaluations:output_type -> shiitake.v1.ListEvaluationsResponse
-	41, // [41:55] is the sub-list for method output_type
-	27, // [27:41] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	2,  // 2: shiitake.v1.SliceSpec.trigger:type_name -> shiitake.v1.ChangeTrigger
+	3,  // 3: shiitake.v1.SliceSpec.ports:type_name -> shiitake.v1.DeclaredPorts
+	4,  // 4: shiitake.v1.DeclaredPorts.ports:type_name -> shiitake.v1.DeclaredPort
+	0,  // 5: shiitake.v1.SliceState.spec:type_name -> shiitake.v1.SliceSpec
+	0,  // 6: shiitake.v1.RegisterSliceRequest.spec:type_name -> shiitake.v1.SliceSpec
+	5,  // 7: shiitake.v1.GetSliceResponse.state:type_name -> shiitake.v1.SliceState
+	5,  // 8: shiitake.v1.ListSlicesResponse.slices:type_name -> shiitake.v1.SliceState
+	0,  // 9: shiitake.v1.SyncWorkspaceRequest.slices:type_name -> shiitake.v1.SliceSpec
+	20, // 10: shiitake.v1.KnownDatasetVersion.version:type_name -> shiitake.v1.DatasetVersion
+	43, // 11: shiitake.v1.KnownDatasetVersion.as_of:type_name -> google.protobuf.Timestamp
+	22, // 12: shiitake.v1.GetDatasetVersionsResponse.versions:type_name -> shiitake.v1.KnownDatasetVersion
+	20, // 13: shiitake.v1.RunInput.version:type_name -> shiitake.v1.DatasetVersion
+	43, // 14: shiitake.v1.RunInput.as_of:type_name -> google.protobuf.Timestamp
+	24, // 15: shiitake.v1.ReportRunDatasetsRequest.inputs:type_name -> shiitake.v1.RunInput
+	25, // 16: shiitake.v1.ReportRunDatasetsRequest.outputs:type_name -> shiitake.v1.RunOutput
+	20, // 17: shiitake.v1.EvaluatedInput.handled:type_name -> shiitake.v1.DatasetVersion
+	20, // 18: shiitake.v1.EvaluatedInput.current:type_name -> shiitake.v1.DatasetVersion
+	43, // 19: shiitake.v1.EvaluatedInput.as_of:type_name -> google.protobuf.Timestamp
+	43, // 20: shiitake.v1.Evaluation.evaluated_at:type_name -> google.protobuf.Timestamp
+	43, // 21: shiitake.v1.Evaluation.last_evaluated_at:type_name -> google.protobuf.Timestamp
+	29, // 22: shiitake.v1.Evaluation.inputs:type_name -> shiitake.v1.EvaluatedInput
+	30, // 23: shiitake.v1.ListEvaluationsResponse.evaluations:type_name -> shiitake.v1.Evaluation
+	36, // 24: shiitake.v1.RedriveEventsResponse.rows:type_name -> shiitake.v1.FailedEventRow
+	43, // 25: shiitake.v1.FailedEventRow.failed_at:type_name -> google.protobuf.Timestamp
+	43, // 26: shiitake.v1.SliceRunRecord.requested_at:type_name -> google.protobuf.Timestamp
+	43, // 27: shiitake.v1.SliceRunRecord.launched_at:type_name -> google.protobuf.Timestamp
+	43, // 28: shiitake.v1.SliceRunRecord.finished_at:type_name -> google.protobuf.Timestamp
+	40, // 29: shiitake.v1.ListSliceRunsResponse.runs:type_name -> shiitake.v1.SliceRunRecord
+	6,  // 30: shiitake.v1.ScheduleService.RegisterSlice:input_type -> shiitake.v1.RegisterSliceRequest
+	8,  // 31: shiitake.v1.ScheduleService.GetSlice:input_type -> shiitake.v1.GetSliceRequest
+	10, // 32: shiitake.v1.ScheduleService.ListSlices:input_type -> shiitake.v1.ListSlicesRequest
+	12, // 33: shiitake.v1.ScheduleService.DisableSlice:input_type -> shiitake.v1.DisableSliceRequest
+	14, // 34: shiitake.v1.ScheduleService.PruneSlice:input_type -> shiitake.v1.PruneSliceRequest
+	16, // 35: shiitake.v1.ScheduleService.SyncWorkspace:input_type -> shiitake.v1.SyncWorkspaceRequest
+	18, // 36: shiitake.v1.ScheduleService.TriggerSlice:input_type -> shiitake.v1.TriggerSliceRequest
+	39, // 37: shiitake.v1.ScheduleService.ListSliceRuns:input_type -> shiitake.v1.ListSliceRunsRequest
+	32, // 38: shiitake.v1.ScheduleService.RepublishEvents:input_type -> shiitake.v1.RepublishEventsRequest
+	34, // 39: shiitake.v1.ScheduleService.RedriveEvents:input_type -> shiitake.v1.RedriveEventsRequest
+	37, // 40: shiitake.v1.ScheduleService.SnapshotSlices:input_type -> shiitake.v1.SnapshotSlicesRequest
+	21, // 41: shiitake.v1.ScheduleService.GetDatasetVersions:input_type -> shiitake.v1.GetDatasetVersionsRequest
+	26, // 42: shiitake.v1.ScheduleService.ReportRunDatasets:input_type -> shiitake.v1.ReportRunDatasetsRequest
+	28, // 43: shiitake.v1.ScheduleService.ListEvaluations:input_type -> shiitake.v1.ListEvaluationsRequest
+	7,  // 44: shiitake.v1.ScheduleService.RegisterSlice:output_type -> shiitake.v1.RegisterSliceResponse
+	9,  // 45: shiitake.v1.ScheduleService.GetSlice:output_type -> shiitake.v1.GetSliceResponse
+	11, // 46: shiitake.v1.ScheduleService.ListSlices:output_type -> shiitake.v1.ListSlicesResponse
+	13, // 47: shiitake.v1.ScheduleService.DisableSlice:output_type -> shiitake.v1.DisableSliceResponse
+	15, // 48: shiitake.v1.ScheduleService.PruneSlice:output_type -> shiitake.v1.PruneSliceResponse
+	17, // 49: shiitake.v1.ScheduleService.SyncWorkspace:output_type -> shiitake.v1.SyncWorkspaceResponse
+	19, // 50: shiitake.v1.ScheduleService.TriggerSlice:output_type -> shiitake.v1.TriggerSliceResponse
+	41, // 51: shiitake.v1.ScheduleService.ListSliceRuns:output_type -> shiitake.v1.ListSliceRunsResponse
+	33, // 52: shiitake.v1.ScheduleService.RepublishEvents:output_type -> shiitake.v1.RepublishEventsResponse
+	35, // 53: shiitake.v1.ScheduleService.RedriveEvents:output_type -> shiitake.v1.RedriveEventsResponse
+	38, // 54: shiitake.v1.ScheduleService.SnapshotSlices:output_type -> shiitake.v1.SnapshotSlicesResponse
+	23, // 55: shiitake.v1.ScheduleService.GetDatasetVersions:output_type -> shiitake.v1.GetDatasetVersionsResponse
+	27, // 56: shiitake.v1.ScheduleService.ReportRunDatasets:output_type -> shiitake.v1.ReportRunDatasetsResponse
+	31, // 57: shiitake.v1.ScheduleService.ListEvaluations:output_type -> shiitake.v1.ListEvaluationsResponse
+	44, // [44:58] is the sub-list for method output_type
+	30, // [30:44] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_shiitake_v1_schedule_proto_init() }
@@ -2826,21 +3052,21 @@ func file_shiitake_v1_schedule_proto_init() {
 	if File_shiitake_v1_schedule_proto != nil {
 		return
 	}
-	file_shiitake_v1_schedule_proto_msgTypes[15].OneofWrappers = []any{}
-	file_shiitake_v1_schedule_proto_msgTypes[19].OneofWrappers = []any{}
-	file_shiitake_v1_schedule_proto_msgTypes[21].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[18].OneofWrappers = []any{}
 	file_shiitake_v1_schedule_proto_msgTypes[22].OneofWrappers = []any{}
-	file_shiitake_v1_schedule_proto_msgTypes[31].OneofWrappers = []any{}
-	file_shiitake_v1_schedule_proto_msgTypes[32].OneofWrappers = []any{}
-	file_shiitake_v1_schedule_proto_msgTypes[33].OneofWrappers = []any{}
-	file_shiitake_v1_schedule_proto_msgTypes[37].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[24].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[25].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[34].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[35].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[36].OneofWrappers = []any{}
+	file_shiitake_v1_schedule_proto_msgTypes[40].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shiitake_v1_schedule_proto_rawDesc), len(file_shiitake_v1_schedule_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   40,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

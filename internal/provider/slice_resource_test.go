@@ -68,14 +68,14 @@ func TestSliceClickHouseIsSentOnlyWhenDeclared(t *testing.T) {
 	})
 }
 
-func TestSliceWithoutClickHousePlansNoDiffAgainstAServerThatHoldsOne(t *testing.T) {
+func TestSliceWithoutDeclaredBlocksPlansNoDiffAgainstAServerThatHoldsThem(t *testing.T) {
 	fake, server := startFakeSchedule(t)
 	var registers int
 
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: providerFactories(),
 		Steps: []resource.TestStep{
-			{Config: sliceConfig(server, clickHouseBlock)},
+			{Config: sliceConfig(server, clickHouseBlock+triggerBlock+portsBlock)},
 			{
 				Config: sliceConfig(server, ""),
 				Check: func(*terraform.State) error {

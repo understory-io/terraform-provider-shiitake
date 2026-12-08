@@ -37,6 +37,8 @@ type sliceResourceModel struct {
 	Env      types.Map    `tfsdk:"env"`
 
 	ClickHouse *clickHouseModel `tfsdk:"clickhouse"`
+	Trigger    *triggerModel    `tfsdk:"trigger"`
+	Ports      *[]portModel     `tfsdk:"ports"`
 }
 
 func (r *sliceResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -117,6 +119,8 @@ func (r *sliceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Optional:    true,
 			},
 			"clickhouse": clickHouseSchema(),
+			"trigger":    triggerSchema(),
+			"ports":      portsSchema(),
 		},
 	}
 }
@@ -156,6 +160,8 @@ func (m sliceResourceModel) toSlice(ctx context.Context) (shiitake.Slice, error)
 		Arch:       m.Arch.ValueString(),
 		Env:        env,
 		ClickHouse: m.ClickHouse.toClient(),
+		Trigger:    m.Trigger.toClient(),
+		Ports:      portsToClient(m.Ports),
 	}, nil
 }
 
@@ -220,11 +226,17 @@ func (r *sliceResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		state.Env = env
 	}
 
-	// Refresh only a declared block. One the server holds but the config never
+	// Refresh only declared blocks. One the server holds but the config never
 	// declared would otherwise show a diff that applying cannot clear, since
 	// an undeclared block is never sent.
 	if state.ClickHouse != nil {
 		state.ClickHouse = clickHouseFromClient(sl.ClickHouse)
+	}
+	if state.Trigger != nil {
+		state.Trigger = triggerFromClient(sl.Trigger)
+	}
+	if state.Ports != nil {
+		state.Ports = portsFromClient(sl.Ports)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
