@@ -30,6 +30,13 @@ message SliceSpec {
   // The ClickHouse the server provisions for this slice. Unset on
   // registration leaves what the server already holds; it is not a removal.
   ClickHouseProvision clickhouse = 10;
+  // What makes the slice due and what it reads. Unset leaves what the server
+  // already holds, like `clickhouse`.
+  ChangeTrigger trigger = 11;
+  // The ports the slice produces. Unset leaves what the server already holds;
+  // set with none declares that it produces none. On read, a slice with no
+  // ports returns it unset.
+  DeclaredPorts ports = 12;
 }
 
 // Names exactly as `shiitake generate` renders them; the server never re-derives them.
@@ -38,6 +45,27 @@ message ClickHouseProvision {
   repeated string databases = 2;
   repeated string reads = 3;  // the manifest's `reads_from`
   repeated string public_databases = 4;
+}
+
+// As `shiitake generate` writes it into `.shiitake/registration.json`.
+message ChangeTrigger {
+  string trigger = 1;            // "schedule" | "change"
+  string runtime = 2;            // "container" | "views"
+  repeated string inputs = 3;    // dataset keys, e.g. "dataset://crm/companies"
+  repeated string passive = 4;   // inputs read but never a reason to run
+}
+
+// A message, not a bare repeated field, so "none" and "unset" differ. A
+// forwarder of `registration.json` wraps its `ports` array in this message.
+message DeclaredPorts {
+  repeated DeclaredPort ports = 1;
+}
+
+message DeclaredPort {
+  string ref = 1;         // "dataset://<domain>/<name>" or "bi://<domain>/<name>"
+  string database = 2;    // "<domain>__<name>"
+  string access = 3;      // "public" | "private"
+  string generation = 4;  // e.g. "v1"
 }
 
 // Folded registry state for a slice.

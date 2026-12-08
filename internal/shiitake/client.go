@@ -45,6 +45,11 @@ type Slice struct {
 	// ClickHouse is nil when the slice does not declare one. The server then
 	// keeps whatever it already holds, so nil is never a removal.
 	ClickHouse *ClickHouse
+
+	// Trigger and Ports follow ClickHouse: nil is "not declared". Ports set to
+	// an empty slice declares that the slice produces none.
+	Trigger *Trigger
+	Ports   *[]Port
 }
 
 // ClickHouse is the storage the server provisions for a slice, named exactly
@@ -54,6 +59,23 @@ type ClickHouse struct {
 	Databases       []string
 	PublicDatabases []string
 	Reads           []string
+}
+
+// Trigger is what makes a slice due and what it reads, as `shiitake generate`
+// writes it into `.shiitake/registration.json`.
+type Trigger struct {
+	Trigger string
+	Runtime string
+	Inputs  []string
+	Passive []string
+}
+
+// Port is one port the slice produces, as registration.json names it.
+type Port struct {
+	Ref        string
+	Database   string
+	Access     string
+	Generation string
 }
 
 // New dials server and returns a client.
@@ -142,6 +164,8 @@ func toSpec(s Slice) *shiitakev1.SliceSpec {
 		Arch:       s.Arch,
 		Env:        s.Env,
 		Clickhouse: clickHouseToPB(s.ClickHouse),
+		Trigger:    triggerToPB(s.Trigger),
+		Ports:      portsToPB(s.Ports),
 	}
 }
 
@@ -184,7 +208,51 @@ func fromSpec(sp *shiitakev1.SliceSpec) Slice {
 		Arch:       sp.GetArch(),
 		Env:        sp.GetEnv(),
 		ClickHouse: clickHouseFromPB(sp.GetClickhouse()),
+		Trigger:    triggerFromPB(sp.GetTrigger()),
+		Ports:      portsFromPB(sp.GetPorts()),
 	}
+}
+
+func triggerToPB(t *Trigger) *shiitakev1.ChangeTrigger {
+	if t == nil {
+		return nil
+	}
+	return &shiitakev1.ChangeTrigger{Trigger: t.Trigger, Runtime: t.Runtime, Inputs: t.Inputs, Passive: t.Passive}
+}
+
+func triggerFromPB(p *shiitakev1.ChangeTrigger) *Trigger {
+	if p == nil {
+		return nil
+	}
+	return &Trigger{Trigger: p.GetTrigger(), Runtime: p.GetRuntime(), Inputs: p.GetInputs(), Passive: p.GetPassive()}
+}
+
+func portsToPB(ports *[]Port) *shiitakev1.DeclaredPorts {
+	if ports == nil {
+		return nil
+	}
+	out := &shiitakev1.DeclaredPorts{Ports: make([]*shiitakev1.DeclaredPort, 0, len(*ports))}
+	for _, p := range *ports {
+		out.Ports = append(out.Ports, &shiitakev1.DeclaredPort{
+			Ref: p.Ref, Database: p.Database, Access: p.Access, Generation: p.Generation,
+		})
+	}
+	return out
+}
+
+// portsFromPB returns nil for a slice that declares no ports as well as for
+// one that never declared them: the server reads both back as unset.
+func portsFromPB(p *shiitakev1.DeclaredPorts) *[]Port {
+	if p == nil {
+		return nil
+	}
+	out := make([]Port, 0, len(p.GetPorts()))
+	for _, d := range p.GetPorts() {
+		out = append(out, Port{
+			Ref: d.GetRef(), Database: d.GetDatabase(), Access: d.GetAccess(), Generation: d.GetGeneration(),
+		})
+	}
+	return &out
 }
 
 // RegisterSlice upserts a slice.

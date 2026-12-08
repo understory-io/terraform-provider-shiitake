@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: An undeclared registration block is not sent
-description: shiitake_slice sends clickhouse (and later trigger and ports) only when the configuration declares them, and refreshes only declared blocks, so a slice that declares nothing plans no diff.
+description: shiitake_slice sends clickhouse, trigger and ports only when the configuration declares them, and refreshes only declared blocks, so a slice that declares nothing plans no diff.
 resource: https://github.com/understory-io/terraform-provider-shiitake/blob/main/internal/provider/slice_clickhouse.go
 tags: [decision, registration, clickhouse]
 status: draft
@@ -24,8 +24,9 @@ will gain one on the server through other paths before their configuration catch
   storage.
 - `Read` refreshes the block only when the state already holds one. Refreshing an undeclared
   block would show a diff that no apply can clear, because the provider never sends it.
-- `trigger` and `ports` follow the same rules in a separate change, once their server fields
-  (shiitake#185) are merged, so that the vendored proto only ever mirrors shiitake main.
+- `trigger` and `ports` follow the same rules. `ports = []` declares that the slice produces
+  none; the server reads that back as unset, so `Read` turns an unset `ports` back into an
+  empty list once ports are declared.
 
 # Consequences
 

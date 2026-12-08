@@ -55,11 +55,17 @@ resource "shiitake_slice" "canopy_models" {
   mem  = try(each.value.mem, "2048")
   arch = "x86_64"
 
-  # The storage the server provisions, forwarded from `shiitake generate`'s
-  # output. A slice whose file has no block declares nothing, and the server
-  # keeps what it holds.
-  clickhouse = try(
-    jsondecode(file("${path.module}/${each.value.path}/.shiitake/registration.json")).clickhouse,
-    null,
-  )
+  # Forwarded from `shiitake generate`'s output: the storage the server
+  # provisions, and, for a slice that announces, its trigger and ports. A
+  # block the file lacks is not declared, and the server keeps what it holds.
+  clickhouse = try(local.registration[each.key].clickhouse, null)
+  trigger    = try(local.registration[each.key].trigger, null)
+  ports      = try(local.registration[each.key].ports, null)
+}
+
+locals {
+  registration = {
+    for name, slice in local.slices :
+    name => try(jsondecode(file("${path.module}/${slice.path}/.shiitake/registration.json")), {})
+  }
 }

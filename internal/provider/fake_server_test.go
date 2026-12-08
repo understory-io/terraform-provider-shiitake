@@ -14,8 +14,9 @@ import (
 	shiitakev1 "github.com/understory-io/terraform-provider-shiitake/gen/shiitake/v1"
 )
 
-// fakeSchedule keeps registrations in memory with the server's upsert rule:
-// a block the request leaves unset keeps the stored one.
+// fakeSchedule keeps registrations in memory with the server's rules: a block
+// the request leaves unset keeps the stored one, and declared-empty ports read
+// back as unset.
 type fakeSchedule struct {
 	shiitakev1.UnimplementedScheduleServiceServer
 
@@ -42,8 +43,8 @@ func (f *fakeSchedule) RegisterSlice(_ context.Context, req *shiitakev1.Register
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	spec := proto.Clone(req.GetSpec()).(*shiitakev1.SliceSpec)
-	if old, ok := f.slices[spec.GetName()]; ok && spec.Clickhouse == nil {
-		spec.Clickhouse = old.GetClickhouse()
+	if old, ok := f.slices[spec.GetName()]; ok {
+		keepUnset(spec, old)
 	}
 	f.slices[spec.GetName()] = spec
 	f.registers++
@@ -57,7 +58,23 @@ func (f *fakeSchedule) GetSlice(_ context.Context, req *shiitakev1.GetSliceReque
 	if !ok {
 		return &shiitakev1.GetSliceResponse{}, nil
 	}
-	return &shiitakev1.GetSliceResponse{Found: true, State: &shiitakev1.SliceState{Spec: spec}}, nil
+	read := proto.Clone(spec).(*shiitakev1.SliceSpec)
+	if len(read.GetPorts().GetPorts()) == 0 {
+		read.Ports = nil
+	}
+	return &shiitakev1.GetSliceResponse{Found: true, State: &shiitakev1.SliceState{Spec: read}}, nil
+}
+
+func keepUnset(spec, old *shiitakev1.SliceSpec) {
+	if spec.Clickhouse == nil {
+		spec.Clickhouse = old.GetClickhouse()
+	}
+	if spec.Trigger == nil {
+		spec.Trigger = old.GetTrigger()
+	}
+	if spec.Ports == nil {
+		spec.Ports = old.GetPorts()
+	}
 }
 
 func (f *fakeSchedule) PruneSlice(_ context.Context, req *shiitakev1.PruneSliceRequest) (*shiitakev1.PruneSliceResponse, error) {
