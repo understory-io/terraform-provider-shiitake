@@ -35,6 +35,8 @@ type sliceResourceModel struct {
 	Mem      types.String `tfsdk:"mem"`
 	Arch     types.String `tfsdk:"arch"`
 	Env      types.Map    `tfsdk:"env"`
+
+	ClickHouse *clickHouseModel `tfsdk:"clickhouse"`
 }
 
 func (r *sliceResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -114,6 +116,7 @@ func (r *sliceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				ElementType: types.StringType,
 				Optional:    true,
 			},
+			"clickhouse": clickHouseSchema(),
 		},
 	}
 }
@@ -143,15 +146,16 @@ func (m sliceResourceModel) toSlice(ctx context.Context) (shiitake.Slice, error)
 		}
 	}
 	return shiitake.Slice{
-		Name:     m.Name.ValueString(),
-		Project:  m.Project.ValueString(),
-		Domain:   m.Domain.ValueString(),
-		Image:    m.Image.ValueString(),
-		Schedule: m.Schedule.ValueString(),
-		CPU:      m.CPU.ValueString(),
-		Mem:      m.Mem.ValueString(),
-		Arch:     m.Arch.ValueString(),
-		Env:      env,
+		Name:       m.Name.ValueString(),
+		Project:    m.Project.ValueString(),
+		Domain:     m.Domain.ValueString(),
+		Image:      m.Image.ValueString(),
+		Schedule:   m.Schedule.ValueString(),
+		CPU:        m.CPU.ValueString(),
+		Mem:        m.Mem.ValueString(),
+		Arch:       m.Arch.ValueString(),
+		Env:        env,
+		ClickHouse: m.ClickHouse.toClient(),
 	}, nil
 }
 
@@ -214,6 +218,13 @@ func (r *sliceResource) Read(ctx context.Context, req resource.ReadRequest, resp
 			return
 		}
 		state.Env = env
+	}
+
+	// Refresh only a declared block. One the server holds but the config never
+	// declared would otherwise show a diff that applying cannot clear, since
+	// an undeclared block is never sent.
+	if state.ClickHouse != nil {
+		state.ClickHouse = clickHouseFromClient(sl.ClickHouse)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
